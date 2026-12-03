@@ -60,8 +60,3 @@ yarn-error.log*
 next-env.d.ts
 
 # local agent/tooling files
-/CLAUDE.md
-/AGENTS.md
-/.claude/
-/.agents/
-/.trae/
