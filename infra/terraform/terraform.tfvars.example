@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (gitignored) and fill in, or export
+# TF_VAR_do_token / TF_VAR_ssh_key_fingerprints etc. instead.
+
+do_token             = "dop_v1_CHANGE_ME"
+region               = "nyc3"
+droplet_size         = "s-2vcpu-4gb"
+ssh_key_fingerprints = ["aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"]
+domain               = "nostalgiaguesser.com"
+app_subdomain        = "@"
+api_subdomain        = "api"

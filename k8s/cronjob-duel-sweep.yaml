@@ -1,0 +1,30 @@
+# Server-side backstop for duels nobody is polling (api/internal/duel/guesses.go's
+# SweepDuels) -- was also run via Postgres pg_cron every minute; this covers
+# the same ground for the K3s deployment.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: duel-sweep
+  namespace: nostalgiaguesser
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: duel-sweep
+              image: curlimages/curl:8.11.0
+              env:
+                - name: INTERNAL_JOB_SECRET
+                  valueFrom:
+                    secretKeyRef: { name: nostalgiaguesser-secrets, key: INTERNAL_JOB_SECRET }
+              command:
+                - sh
+                - -c
+                - >
+                  curl -sf -X POST http://api:8080/internal/jobs/duel-sweep
+                  -H "Authorization: Bearer $INTERNAL_JOB_SECRET"

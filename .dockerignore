@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+api
+supabase/.temp
+supabase/.branches
+*.md
+.env*
+!.env.example

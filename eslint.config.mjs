@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Supabase CLI runtime cache (minified Edge Runtime bundles, not source).
+    "supabase/.temp/**",
+    "supabase/.branches/**",
+    // Go service has its own toolchain/linting.
+    "api/**",
   ]),
 ]);
 

@@ -1,0 +1,21 @@
+# Non-secret runtime config. Secrets (DB URL, JWT secret, Stripe keys, SMTP
+# creds, admin emails) live in secret.example.yaml -- copy that to secret.yaml,
+# fill it in, and apply it yourself; it's gitignored so real values never
+# land in the repo.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nostalgiaguesser-config
+  namespace: nostalgiaguesser
+data:
+  PORT: "8080"
+  APP_URL: "https://nostalgiaguesser.example.com"
+  NEXT_PUBLIC_APP_URL: "https://nostalgiaguesser.example.com"
+  NEXT_PUBLIC_API_URL: "https://api.nostalgiaguesser.example.com"
+  NEXT_PUBLIC_SUPABASE_URL: "https://your-project.supabase.co"
+  NEXT_PUBLIC_AD_PROVIDER: "none"
+  SUPABASE_STORAGE_BUCKET: "items"
+  COOKIE_SECURE: "true"
+  ACCESS_TOKEN_TTL: "3600"
+  REFRESH_TOKEN_TTL: "2592000"
+  MAGIC_LINK_TTL: "3600"

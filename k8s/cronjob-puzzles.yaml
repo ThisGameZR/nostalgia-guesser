@@ -1,0 +1,30 @@
+# Replaces vercel.json's daily cron hitting /api/cron/puzzles. Same shared-
+# secret pattern (api/internal/jobs/handlers.go), just a curl from inside
+# the cluster instead of a platform-injected header.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: puzzles
+  namespace: nostalgiaguesser
+spec:
+  schedule: "15 0 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: puzzles
+              image: curlimages/curl:8.11.0
+              env:
+                - name: INTERNAL_JOB_SECRET
+                  valueFrom:
+                    secretKeyRef: { name: nostalgiaguesser-secrets, key: INTERNAL_JOB_SECRET }
+              command:
+                - sh
+                - -c
+                - >
+                  curl -sf -X POST http://api:8080/internal/jobs/puzzles
+                  -H "Authorization: Bearer $INTERNAL_JOB_SECRET"

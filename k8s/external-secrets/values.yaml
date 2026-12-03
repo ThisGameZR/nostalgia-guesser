@@ -1,0 +1,25 @@
+# Helm values for the official `external-secrets/external-secrets` chart.
+#
+#   helm repo add external-secrets https://charts.external-secrets.io
+#   helm install external-secrets external-secrets/external-secrets \
+#     -n nostalgiaguesser -f k8s/external-secrets/values.yaml
+#
+# ESO watches the ExternalSecret CR in this directory and keeps the
+# nostalgiaguesser-secrets K8s Secret in sync with Vault -- api/web don't
+# know ESO exists, they still just read env vars via envFrom.secretRef
+# exactly as before.
+installCRDs: true
+
+resources:
+  requests: { cpu: 25m, memory: 32Mi }
+  limits: { cpu: 200m, memory: 128Mi }
+
+webhook:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+
+certController:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }

@@ -1,0 +1,48 @@
+# Helm values for the official `hashicorp/vault` chart, sized for a single
+# small droplet running alongside web/api/Prometheus/Grafana (see
+# k8s/README.md for resource-budget notes across all of them).
+#
+#   helm repo add hashicorp https://helm.releases.hashicorp.com
+#   helm install vault hashicorp/vault -n nostalgiaguesser -f k8s/vault/values.yaml
+#
+# Standalone + Raft integrated storage: no external Consul, no cloud KMS
+# auto-unseal (none is configured in this project) -- Vault must be
+# unsealed by hand (`vault operator unseal`) after every restart. That's a
+# deliberate tradeoff for a solo-operator project with no KMS account to
+# auto-unseal against; see k8s/README.md for the exact procedure.
+server:
+  standalone:
+    enabled: true
+    config: |
+      ui = true
+
+      listener "tcp" {
+        address     = "[::]:8200"
+        tls_disable = "true"
+      }
+
+      storage "raft" {
+        path = "/vault/data"
+      }
+  dataStorage:
+    enabled: true
+    size: 2Gi
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  # Never expose Vault's own listener outside the cluster -- reach it via
+  # `kubectl port-forward svc/vault 8200:8200`, same pattern already used
+  # for Grafana/Prometheus (neither is on the public Ingress either).
+  service:
+    enabled: true
+    type: ClusterIP
+
+# The chart's own injector (Vault Agent sidecar injection) isn't used here
+# -- secrets reach the app via External Secrets Operator instead (see
+# k8s/external-secrets/), which needs no pod-spec changes on api/web at all.
+injector:
+  enabled: false
+
+ui:
+  enabled: true
+  serviceType: ClusterIP

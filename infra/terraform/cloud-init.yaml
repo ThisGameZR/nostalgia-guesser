@@ -1,0 +1,12 @@
+#cloud-config
+# Installs K3s (single-node) on first boot. After this runs, `scp` the
+# kubeconfig off the box (/etc/rancher/k3s/k3s.yaml, server address swapped
+# for the droplet's public IP) to use kubectl from your machine, or base64
+# it into the KUBE_CONFIG GitHub secret for .github/workflows/deploy.yml.
+package_update: true
+packages:
+  - curl
+runcmd:
+  - curl -sfL https://get.k3s.io | sh -
+  - sleep 10
+  - chmod 644 /etc/rancher/k3s/k3s.yaml

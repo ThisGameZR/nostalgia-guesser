@@ -1,0 +1,75 @@
+# Local dev/staging composition for the api + web containers.
+#
+# Postgres itself is NOT defined here: the schema's migration history
+# (supabase/migrations) creates objects against Supabase-platform schemas
+# (auth.*, storage.*) that a bare `postgres:*` image doesn't have, so a
+# real Postgres for this project still means the Supabase CLI's local
+# stack (`npm run db:start`, i.e. `supabase start`) -- that's what
+# provisions the auth/storage schemas the historical migrations need, even
+# though the app itself no longer uses Supabase Auth. Run that first, then
+# `docker compose up` for these two.
+#
+# `supabase start` prints the local Postgres URL (default
+# postgres://postgres:postgres@127.0.0.1:54322/postgres) and Storage URL
+# (default http://127.0.0.1:54321) -- put those in .env for DATABASE_URL /
+# SUPABASE_URL below. host.docker.internal lets these containers reach that
+# host-side Postgres/Storage.
+#
+# NEXT_PUBLIC_SUPABASE_URL is used to build next/image's remotePatterns
+# allowlist AND the image src passed to <Image>. Images render through
+# next/image, so the actual remote fetch happens server-side (inside this
+# container) even though the src is set client-side -- the browser only
+# ever requests same-origin /_next/image?url=..., never the Supabase host
+# directly. That means this needs to be reachable from *inside* the web
+# container, i.e. host.docker.internal, not from the host's own browser.
+services:
+  api:
+    build:
+      context: ./api
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@host.docker.internal:54322/postgres}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-dev-secret-change-me}
+      APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      COOKIE_SECURE: "false"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@nostalgiaguesser.local}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_PRO_MONTHLY: ${STRIPE_PRICE_PRO_MONTHLY:-}
+      STRIPE_PRICE_PRO_YEARLY: ${STRIPE_PRICE_PRO_YEARLY:-}
+      STRIPE_PRICE_STREAK_REPAIR: ${STRIPE_PRICE_STREAK_REPAIR:-}
+      STRIPE_PRICE_THEME_PACK: ${STRIPE_PRICE_THEME_PACK:-}
+      INTERNAL_JOB_SECRET: ${INTERNAL_JOB_SECRET:-dev-job-secret}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://host.docker.internal:54321}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SUPABASE_STORAGE_BUCKET: items
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-http://host.docker.internal:54321}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+        NEXT_PUBLIC_AD_PROVIDER: ${NEXT_PUBLIC_AD_PROVIDER:-none}
+        NEXT_PUBLIC_PLAUSIBLE_DOMAIN: ${NEXT_PUBLIC_PLAUSIBLE_DOMAIN:-}
+    ports:
+      - "3000:3000"
+    environment:
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-dev-secret-change-me}
+      # Server-side fetches (getViewer(), proxy.ts) run inside this
+      # container, where "localhost" means itself, not the api container --
+      # reach it by service name instead. The browser still uses
+      # NEXT_PUBLIC_API_URL (baked in above) since it isn't on this network.
+      API_INTERNAL_URL: http://api:8080
+    depends_on:
+      - api
