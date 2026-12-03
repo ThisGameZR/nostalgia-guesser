@@ -32,10 +32,36 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!api/.env.example
 
 # vercel
 .vercel
 
+# supabase CLI runtime/build cache
+/supabase/.temp/
+/supabase/.branches/
+
+# go
+/api/nostalgiaguesser-api
+/api/*.exe
+
+# k8s real secrets (k8s/secret.example.yaml is the template to copy)
+/k8s/secret.yaml
+
+# terraform
+/infra/terraform/.terraform/
+/infra/terraform/*.tfstate
+/infra/terraform/*.tfstate.*
+/infra/terraform/terraform.tfvars
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local agent/tooling files
+/CLAUDE.md
+/AGENTS.md
+/.claude/
+/.agents/
+/.trae/
