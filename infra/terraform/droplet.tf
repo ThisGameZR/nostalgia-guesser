@@ -11,7 +11,7 @@ resource "digitalocean_droplet" "k3s" {
   image     = "ubuntu-24-04-x64"
   vpc_uuid  = digitalocean_vpc.main.id
   ssh_keys  = var.ssh_key_fingerprints
-  user_data = file("${path.module}/cloud-init.yaml")
+  user_data = templatefile("${path.module}/cloud-init.yaml", { k3s_version = var.k3s_version })
 
   # K3s itself does most of the resource-holding; letting DO monitor
   # the box for CPU/memory pressure is free and worth having on day one
@@ -25,11 +25,20 @@ resource "digitalocean_firewall" "k3s" {
   name        = "nostalgiaguesser-k3s"
   droplet_ids = [digitalocean_droplet.k3s.id]
 
+  # SSH and the K3s API are reachable only from var.admin_cidrs.
   inbound_rule {
     protocol         = "tcp"
     port_range       = "22"
-    source_addresses = ["0.0.0.0/0", "::/0"]
+    source_addresses = var.admin_cidrs
   }
+  inbound_rule {
+    protocol         = "tcp"
+    port_range       = "6443"
+    source_addresses = var.admin_cidrs
+  }
+
+  # HTTP/HTTPS must stay public: port 80 is also needed for the Let's Encrypt
+  # HTTP-01 challenge.
   inbound_rule {
     protocol         = "tcp"
     port_range       = "80"
@@ -38,14 +47,6 @@ resource "digitalocean_firewall" "k3s" {
   inbound_rule {
     protocol         = "tcp"
     port_range       = "443"
-    source_addresses = ["0.0.0.0/0", "::/0"]
-  }
-  # K3s API server -- restrict this to your own IP(s) once you know them;
-  # left open here only so `terraform apply` produces something reachable
-  # for kubectl on the first pass.
-  inbound_rule {
-    protocol         = "tcp"
-    port_range       = "6443"
     source_addresses = ["0.0.0.0/0", "::/0"]
   }
 

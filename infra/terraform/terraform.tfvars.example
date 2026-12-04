@@ -8,3 +8,5 @@ ssh_key_fingerprints = ["aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"]
 domain               = "nostalgiaguesser.com"
 app_subdomain        = "@"
 api_subdomain        = "api"
+# Your own public IP(s); SSH and the K3s API are closed to everyone else.
+admin_cidrs = ["203.0.113.7/32"]

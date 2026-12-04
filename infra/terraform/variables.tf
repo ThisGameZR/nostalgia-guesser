@@ -37,3 +37,24 @@ variable "api_subdomain" {
   type        = string
   default     = "api"
 }
+
+variable "admin_cidrs" {
+  description = "CIDR blocks allowed to reach SSH (22) and the K3s API (6443), e.g. [\"203.0.113.7/32\"]. Required: there is deliberately no default, so the firewall can never be opened to the world by omission."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.admin_cidrs) > 0 && alltrue([for c in var.admin_cidrs : can(cidrhost(c, 0))])
+    error_message = "admin_cidrs must be a non-empty list of valid CIDR blocks."
+  }
+
+  validation {
+    condition     = !contains(var.admin_cidrs, "0.0.0.0/0") && !contains(var.admin_cidrs, "::/0")
+    error_message = "admin_cidrs must not contain 0.0.0.0/0 or ::/0; use your own address."
+  }
+}
+
+variable "k3s_version" {
+  description = "K3s release to install (INSTALL_K3S_VERSION). Pinned so a rebuilt droplet matches the cluster the manifests were tested on."
+  type        = string
+  default     = "v1.32.2+k3s1"
+}

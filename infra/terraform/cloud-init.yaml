@@ -1,12 +1,29 @@
 #cloud-config
-# Installs K3s (single-node) on first boot. After this runs, `scp` the
-# kubeconfig off the box (/etc/rancher/k3s/k3s.yaml, server address swapped
-# for the droplet's public IP) to use kubectl from your machine, or base64
-# it into the KUBE_CONFIG GitHub secret for .github/workflows/deploy.yml.
+# Installs a pinned single-node K3s on first boot. After this runs, fetch the
+# kubeconfig over SSH (/etc/rancher/k3s/k3s.yaml, root-only, server address
+# swapped for the droplet's public IP) for kubectl from your machine, or
+# base64 it into the KUBE_CONFIG GitHub secret for .github/workflows/deploy.yml.
 package_update: true
 packages:
   - curl
+write_files:
+  # Redirect all plain-HTTP traffic to HTTPS at the Traefik entrypoint.
+  # cert-manager's HTTP-01 solver still works: Let's Encrypt follows redirects.
+  - path: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
+    permissions: "0600"
+    content: |
+      apiVersion: helm.cattle.io/v1
+      kind: HelmChartConfig
+      metadata:
+        name: traefik
+        namespace: kube-system
+      spec:
+        valuesContent: |-
+          ports:
+            web:
+              redirections:
+                entryPoint:
+                  to: websecure
+                  scheme: https
 runcmd:
-  - curl -sfL https://get.k3s.io | sh -
-  - sleep 10
-  - chmod 644 /etc/rancher/k3s/k3s.yaml
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${k3s_version}' sh -
