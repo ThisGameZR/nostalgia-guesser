@@ -100,27 +100,22 @@ export function ResultsScreen({ session, streak, isPro = false, onPlayAgain }: P
 
   return (
     <div className="animate-pop-in space-y-6">
-      <div className="card glow-amber relative overflow-hidden p-6 text-center">
-        <div
-          className="animate-flare pointer-events-none absolute -top-16 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full"
-          style={{ background: "radial-gradient(circle, var(--color-amber)44, transparent 70%)" }}
-          aria-hidden
-        />
-        <p className="eyebrow relative justify-center">
+      <div className="card glow-amber p-6 text-center">
+        <p className="text-sm text-muted">
           {isDaily ? `Puzzle #${session.puzzle_number}` : `${session.mode} run`}
         </p>
-        <p className="tabular heading-gradient relative mt-2 text-6xl font-bold">
+        <p className="mt-1 font-display text-6xl font-semibold tabular-nums text-amber">
           {session.total_score.toLocaleString()}
         </p>
-        <p className="relative text-sm text-muted">out of {maxScore.toLocaleString()}</p>
+        <p className="text-sm text-muted">out of {maxScore.toLocaleString()}</p>
 
-        <div className="relative mt-4 text-2xl tracking-[0.15em]">
+        <div className="mt-4 text-2xl tracking-[0.15em]" aria-label="Round results">
           {results.map(roundEmoji).join("")}
         </div>
 
         {session.busted && (
-          <p className="relative mt-3 text-sm text-bust">
-            Busted on round {session.current_round} — the window got too tight.
+          <p className="mt-3 text-sm text-bust">
+            Busted on round {session.current_round}: the window got too tight.
           </p>
         )}
       </div>
@@ -142,7 +137,7 @@ export function ResultsScreen({ session, streak, isPro = false, onPlayAgain }: P
                 <span className="text-amber">{result.target_year}</span>
               </p>
             </div>
-            <span className="tabular font-semibold text-cyan">{result.score.toLocaleString()}</span>
+            <span className="tabular font-semibold text-amber">{result.score.toLocaleString()}</span>
           </li>
         ))}
       </ol>
@@ -157,7 +152,7 @@ export function ResultsScreen({ session, streak, isPro = false, onPlayAgain }: P
                 setVariant("spoiler-free");
                 setCopied(false);
               }}
-              className={`rounded-md px-2.5 py-1 transition ${
+              className={`rounded-md px-3 py-2 transition ${
                 variant === "spoiler-free" ? "bg-raised text-text" : "text-muted"
               }`}
             >
@@ -169,7 +164,7 @@ export function ResultsScreen({ session, streak, isPro = false, onPlayAgain }: P
                 setVariant("detailed");
                 setCopied(false);
               }}
-              className={`rounded-md px-2.5 py-1 transition ${
+              className={`rounded-md px-3 py-2 transition ${
                 variant === "detailed" ? "bg-raised text-text" : "text-muted"
               }`}
             >
@@ -183,7 +178,7 @@ export function ResultsScreen({ session, streak, isPro = false, onPlayAgain }: P
         </pre>
 
         {variant === "detailed" && (
-          <p className="text-xs text-amber/80">
+          <p className="text-xs text-amber">
             Heads up: this version prints every answer, so it spoils the puzzle for anyone you
             send it to.
           </p>
@@ -191,7 +186,7 @@ export function ResultsScreen({ session, streak, isPro = false, onPlayAgain }: P
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button onClick={copyToClipboard} className="flex-1" variant="secondary">
-            {copied ? "Copied!" : "Copy to clipboard"}
+            <span aria-live="polite">{copied ? "Copied" : "Copy to clipboard"}</span>
           </Button>
           {canNativeShare && (
             <Button onClick={shareNative} className="flex-1">

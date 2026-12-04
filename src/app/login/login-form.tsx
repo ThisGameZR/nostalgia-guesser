@@ -51,7 +51,7 @@ export function LoginForm({ next, isAnonymous, signedIn }: Props) {
     return (
       <div className="card glow-cyan animate-scale-in mt-8 p-6 text-sm">
         <p className="flex items-center gap-2 font-semibold text-cyan">
-          <span className="animate-glow-pulse">&#9993;</span> Check your inbox
+          Check your inbox
         </p>
         <p className="mt-2 text-muted">
           We sent a sign-in link to <span className="text-text">{email}</span>. It expires in an
@@ -74,7 +74,7 @@ export function LoginForm({ next, isAnonymous, signedIn }: Props) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
-          className="w-full rounded-xl border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-brand focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-brand)_25%,transparent)]"
+          className="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/50"
         />
         <Button type="submit" disabled={pending} className="w-full">
           {isAnonymous ? "Link this email" : "Email me a sign-in link"}

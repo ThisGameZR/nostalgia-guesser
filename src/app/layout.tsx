@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import { Geist, Geist_Mono, Fraunces } from "next/font/google";
 import Link from "next/link";
 import { Analytics } from "@/components/analytics";
 import { SiteHeader } from "@/components/site-header";
@@ -9,16 +9,17 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  axes: ["opsz"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.appUrl),
   title: {
-    default: "NostalgiaGuessr — pin the year, take the risk",
+    default: "NostalgiaGuessr: pin the year, take the risk",
     template: "%s · NostalgiaGuessr",
   },
   description:
@@ -26,12 +27,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "NostalgiaGuessr",
+    images: [{ url: "/og/daily", width: 1200, height: 630 }],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", images: ["/og/daily"] },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0912",
+  themeColor: "#15110d",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -41,46 +43,33 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme={viewer.profile?.theme ?? "default"}
-      className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <div className="aurora-field" aria-hidden>
-          <div
-            className="aurora-blob h-[42rem] w-[42rem] -translate-x-1/3 -translate-y-1/3 bg-brand/30"
-            style={{ top: 0, left: "20%" }}
-          />
-          <div
-            className="aurora-blob h-[36rem] w-[36rem] bg-cyan/20"
-            style={{ top: "10%", right: "-10%" }}
-          />
-          <div
-            className="aurora-blob h-[30rem] w-[30rem] bg-brand-2/20"
-            style={{ bottom: "-10%", left: "-5%" }}
-          />
-        </div>
-
+        <a
+          href="#main"
+          className="sr-only z-50 rounded bg-paper px-3 py-2 text-sm font-semibold text-paper-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        >
+          Skip to the game
+        </a>
         <Analytics />
         <SiteHeader />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">{children}</main>
-        <footer className="relative border-t border-line/60 px-4 py-8 text-center text-xs text-muted">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/50 to-transparent"
-            aria-hidden
-          />
+        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">{children}</main>
+        <footer className="relative border-t border-line px-4 py-8 text-center text-xs text-muted">
           <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1.5">
-            <Link href="/leaderboard" className="transition hover:text-brand">
+            <Link href="/leaderboard" className="transition hover:text-text hover:underline">
               Leaderboard
             </Link>
-            <Link href="/pricing" className="transition hover:text-brand">
+            <Link href="/pricing" className="transition hover:text-text hover:underline">
               Pro
             </Link>
-            <Link href="/submit" className="transition hover:text-brand">
+            <Link href="/submit" className="transition hover:text-text hover:underline">
               Suggest an item
             </Link>
-            <Link href="/privacy" className="transition hover:text-brand">
+            <Link href="/privacy" className="transition hover:text-text hover:underline">
               Privacy
             </Link>
-            <Link href="/terms" className="transition hover:text-brand">
+            <Link href="/terms" className="transition hover:text-text hover:underline">
               Terms
             </Link>
           </nav>

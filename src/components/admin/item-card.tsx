@@ -86,7 +86,7 @@ export function ItemCard({ item }: { item: Item }) {
               type="button"
               disabled={busy}
               onClick={() => setStatus("published")}
-              className="flex-1 rounded-lg bg-hit/15 px-2 py-1.5 text-xs font-semibold text-hit transition hover:bg-hit/25 disabled:opacity-50"
+              className="flex-1 rounded-md bg-hit/15 px-2 py-1.5 text-xs font-semibold text-hit transition hover:bg-hit/25 disabled:opacity-50"
             >
               Publish
             </button>
@@ -96,7 +96,7 @@ export function ItemCard({ item }: { item: Item }) {
               type="button"
               disabled={busy}
               onClick={() => setStatus("draft")}
-              className="flex-1 rounded-lg bg-raised px-2 py-1.5 text-xs font-semibold transition hover:bg-line disabled:opacity-50"
+              className="flex-1 rounded-md bg-raised px-2 py-1.5 text-xs font-semibold transition hover:bg-line disabled:opacity-50"
             >
               Unpublish
             </button>
@@ -106,7 +106,7 @@ export function ItemCard({ item }: { item: Item }) {
               type="button"
               disabled={busy}
               onClick={() => setStatus("archived")}
-              className="flex-1 rounded-lg bg-bust/15 px-2 py-1.5 text-xs font-semibold text-bust transition hover:bg-bust/25 disabled:opacity-50"
+              className="flex-1 rounded-md bg-bust/15 px-2 py-1.5 text-xs font-semibold text-bust transition hover:bg-bust/25 disabled:opacity-50"
             >
               Archive
             </button>

@@ -8,7 +8,7 @@ export default function TermsPage() {
     <article className="prose-legal mx-auto max-w-2xl space-y-6 pt-10 text-sm leading-relaxed text-muted">
       <div>
         <p className="text-xs uppercase tracking-[0.2em] text-brand">Legal</p>
-        <h1 className="mt-2 text-3xl font-semibold text-text">Terms of use</h1>
+        <h1 className="text-3xl font-semibold text-text">Terms of use</h1>
         <p className="mt-2 text-xs">Last updated: 13 August 2026</p>
       </div>
 

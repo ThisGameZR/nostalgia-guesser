@@ -38,7 +38,7 @@ export function AdSlot({
       </p>
       <Link
         href="/pricing"
-        className="shrink-0 rounded-lg border border-amber/50 px-3 py-1.5 text-xs font-semibold text-amber transition hover:bg-amber/10"
+        className="shrink-0 rounded-md border border-amber/50 px-3 py-1.5 text-xs font-semibold text-amber transition hover:bg-amber/10"
       >
         Go Pro
       </Link>

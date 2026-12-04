@@ -43,22 +43,21 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
     <div className="pt-8">
       <div className="animate-rise-in flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Leaderboard</p>
-          <h1 className="heading-gradient mt-2 text-3xl font-bold">
-            Puzzle #{puzzleNumberFor(date)}
-          </h1>
-          <p className="mt-1 text-sm text-muted">{date}</p>
+          <h1 className="text-3xl font-semibold sm:text-4xl">Leaderboard</h1>
+          <p className="tabular mt-1 text-sm text-muted">
+            Puzzle #{puzzleNumberFor(date)} &middot; {date}
+          </p>
         </div>
         <div className="flex gap-2 text-sm">
           <Link
             href={`/leaderboard?date=${shiftDate(date, -1)}`}
-            className="rounded-lg border border-line px-3 py-1.5 transition hover:border-brand hover:shadow-[0_0_16px_-6px_var(--color-brand)]"
+            className="rounded-md border border-line px-3 py-2.5 transition hover:border-amber/60"
           >
             Previous day
           </Link>
           <Link
             href={`/leaderboard?date=${shiftDate(date, 1)}`}
-            className="rounded-lg border border-line px-3 py-1.5 transition hover:border-brand hover:shadow-[0_0_16px_-6px_var(--color-brand)]"
+            className="rounded-md border border-line px-3 py-2.5 transition hover:border-amber/60"
           >
             Next day
           </Link>
@@ -67,11 +66,11 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
 
       {board.length === 0 ? (
         <div className="card mt-6 p-8 text-center">
-          <p className="font-medium">Nobody has finished this one yet.</p>
-          <p className="mt-1 text-sm text-muted">Be the first name on the board.</p>
+          <p className="font-display text-xl">The board is empty.</p>
+          <p className="mt-1 text-sm text-muted">Nobody has filed a result for this puzzle yet. Yours could be the first.</p>
           <Link
             href="/"
-            className="btn-shine relative mt-4 inline-block overflow-hidden rounded-xl bg-gradient-to-r from-brand to-brand-2 px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_24px_-10px_var(--color-brand)]"
+            className="btn-solid relative mt-4 inline-block rounded-md px-4 py-2.5 text-sm font-semibold"
           >
             Play today&apos;s puzzle
           </Link>
@@ -101,10 +100,10 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
   );
 }
 
-const RANK_STYLES: Record<number, { medal: string; ring: string }> = {
-  1: { medal: "\u{1F947}", ring: "border-amber/60 shadow-[0_0_24px_-10px_var(--color-amber)]" },
-  2: { medal: "\u{1F948}", ring: "border-line shadow-[0_0_18px_-10px_var(--color-text)]" },
-  3: { medal: "\u{1F949}", ring: "border-brand/40 shadow-[0_0_18px_-10px_var(--color-brand)]" },
+const RANK_STYLES: Record<number, string> = {
+  1: "border-amber/70 bg-amber/5",
+  2: "border-text/30",
+  3: "border-brand/50",
 };
 
 function LeaderboardRow({
@@ -121,12 +120,14 @@ function LeaderboardRow({
   return (
     <li
       className={`card card-hover animate-rise-in flex items-center gap-4 px-4 py-3 ${
-        highlight ? "border-brand/60 bg-brand/5" : rankStyle ? rankStyle.ring : ""
+        highlight ? "border-brand/70 bg-brand/10" : (rankStyle ?? "")
       }`}
       style={{ animationDelay: `${delay}ms` }}
     >
-      <span className="tabular w-10 shrink-0 text-sm text-muted">
-        {rankStyle ? <span className="text-lg">{rankStyle.medal}</span> : `#${row.rank}`}
+      <span
+        className={`w-10 shrink-0 font-display text-2xl italic ${row.rank === 1 ? "text-amber" : "text-muted"}`}
+      >
+        {row.rank}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">
@@ -143,7 +144,7 @@ function LeaderboardRow({
         </p>
       </div>
       <div className="text-right">
-        <p className="tabular font-semibold text-cyan">{row.score.toLocaleString()}</p>
+        <p className="tabular font-semibold text-amber">{row.score.toLocaleString()}</p>
         <p className="text-[11px] text-muted">of {MAX_DAILY_SCORE.toLocaleString()}</p>
       </div>
     </li>

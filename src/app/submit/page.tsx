@@ -25,8 +25,7 @@ export default async function SubmitPage() {
   return (
     <div className="animate-rise-in space-y-6 pt-8">
       <div>
-        <p className="eyebrow">Contribute</p>
-        <h1 className="heading-gradient mt-2 text-3xl font-bold">Suggest an item</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Suggest an item</h1>
         <p className="mt-2 max-w-xl text-sm text-muted">
           Every item in the game carries a licence and a source. If you can point at both, a
           moderator can push your suggestion into the rotation.

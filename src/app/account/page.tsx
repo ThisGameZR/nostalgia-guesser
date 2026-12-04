@@ -25,12 +25,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
   return (
     <div className="animate-rise-in space-y-6 pt-8">
       <div>
-        <p className="eyebrow">Account</p>
-        <h1 className="heading-gradient mt-2 text-3xl font-bold">{viewer.profile?.display_name}</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">{viewer.profile?.display_name}</h1>
       </div>
 
       {justSubscribed && (
-        <p className="rounded-xl border border-hit/40 bg-hit/10 px-4 py-3 text-sm text-hit">
+        <p className="rounded-md border border-hit/40 bg-hit/10 px-4 py-3 text-sm text-hit">
           Payment received. If Pro features are still locked, give the webhook a few seconds and
           refresh.
         </p>
@@ -60,7 +59,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         </div>
         <Link
           href="/stats"
-          className="rounded-xl border border-line px-4 py-2 text-sm font-semibold transition hover:border-brand hover:shadow-[0_0_16px_-6px_var(--color-brand)]"
+          className="rounded-md border border-line px-4 py-2 text-sm font-semibold transition hover:border-amber/60"
         >
           View stats
         </Link>

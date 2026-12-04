@@ -3,12 +3,11 @@ import type { ButtonHTMLAttributes } from "react";
 type Variant = "primary" | "secondary" | "ghost" | "amber";
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    "bg-gradient-to-r from-brand to-brand-2 text-white hover:brightness-110 disabled:from-brand/40 disabled:to-brand-2/40 shadow-[0_8px_24px_-10px_var(--color-brand)] hover:shadow-[0_10px_32px_-8px_var(--color-brand)]",
-  secondary: "border border-line bg-raised text-text hover:border-brand/60 hover:bg-raised/70",
+  primary: "btn-solid hover:brightness-110 disabled:brightness-75",
+  secondary: "border border-line bg-raised text-text hover:border-amber/60",
   ghost: "text-muted hover:bg-raised hover:text-text",
   amber:
-    "bg-gradient-to-r from-amber to-amber/80 text-ink hover:brightness-110 disabled:from-amber/40 disabled:to-amber/40 shadow-[0_8px_24px_-10px_var(--color-amber)] hover:shadow-[0_10px_32px_-8px_var(--color-amber)]",
+    "bg-amber text-ink shadow-[inset_0_-2px_0_rgb(0_0_0/0.18),0_6px_14px_-8px_var(--color-amber)] hover:brightness-110",
 };
 
 export function Button({
@@ -18,7 +17,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return (
     <button
-      className={`btn-shine relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${VARIANTS[variant]} ${className}`}
+      className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-out active:translate-y-px disabled:pointer-events-none disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   );

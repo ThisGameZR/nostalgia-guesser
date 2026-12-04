@@ -28,7 +28,7 @@ export function ProfileForm({
             defaultValue={displayName}
             maxLength={24}
             required
-            className="w-full rounded-xl border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-brand"
+            className="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-amber"
           />
           <span className="mt-1 block text-xs text-muted">Shown on the leaderboard.</span>
         </label>
@@ -40,7 +40,7 @@ export function ProfileForm({
             defaultValue={username}
             maxLength={20}
             required
-            className="w-full rounded-xl border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-brand"
+            className="w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-amber"
           />
           <span className="mt-1 block text-xs text-muted">Letters, numbers, underscores.</span>
         </label>

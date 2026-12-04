@@ -20,8 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <div className="mx-auto max-w-md animate-rise-in pt-12">
-      <p className="eyebrow">Account</p>
-      <h1 className="heading-gradient mt-2 text-3xl font-bold sm:text-4xl">
+      <h1 className="text-3xl font-semibold sm:text-4xl">
         {viewer.isAnonymous ? "Save your progress" : "Sign in"}
       </h1>
       <p className="mt-2 text-sm text-muted">
@@ -31,7 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       </p>
 
       {errorParam && (
-        <p className="mt-4 rounded-xl border border-bust/40 bg-bust/10 px-4 py-3 text-sm text-bust">
+        <p className="mt-4 rounded-md border border-bust/40 bg-bust/10 px-4 py-3 text-sm text-bust">
           {ERRORS[errorParam] ?? "Something went wrong. Try again."}
         </p>
       )}

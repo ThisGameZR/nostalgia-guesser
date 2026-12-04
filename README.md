@@ -4,6 +4,26 @@ A GeoGuessr-style game for nostalgia. You see a photo of an everyday object and 
 
 The product is a vehicle for the platform work: a Go API and a Next.js frontend, packaged as containers, shipped to a single-node K3s cluster with GitHub Actions, secrets from Vault, and Prometheus and Grafana for metrics. The infrastructure is defined in Terraform and plain Kubernetes manifests.
 
+## Screenshots
+
+The default look is a darkroom: warm near-black, a cream photo print for each item, and a year ruler instead of a plain slider.
+
+| Guess | Reveal |
+| --- | --- |
+| ![Desktop guess screen with the year ruler](docs/screenshots/desktop-guess.png) | ![Desktop reveal with the developed print and verdict stamp](docs/screenshots/desktop-reveal.png) |
+| ![Desktop results screen](docs/screenshots/desktop-results.png) | ![Desktop leaderboard](docs/screenshots/desktop-leaderboard.png) |
+
+On a phone:
+
+<p>
+  <img src="docs/screenshots/mobile-guess.png" width="190" alt="Mobile guess screen">
+  <img src="docs/screenshots/mobile-reveal.png" width="190" alt="Mobile reveal">
+  <img src="docs/screenshots/mobile-results.png" width="190" alt="Mobile results">
+  <img src="docs/screenshots/mobile-leaderboard.png" width="190" alt="Mobile leaderboard">
+</p>
+
+These were captured from the real frontend running against a small stand-in API (`docs/screenshots/demo-api.mjs`) that serves made-up players and hand-drawn item art, so no real photos or user data appear. `docs/screenshots/capture.mjs` plays a full daily and saves the images.
+
 ## Architecture
 
 ```mermaid

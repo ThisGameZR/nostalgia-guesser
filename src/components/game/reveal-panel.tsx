@@ -16,36 +16,18 @@ export function RevealPanel({ result, startYear, endYear, isFinalRound, onContin
   const missedBy = target < startYear ? startYear - target : target - endYear;
 
   const tone = bust
-    ? { border: "border-bust/50", bg: "bg-bust/10", text: "text-bust", label: "Bust", icon: "✕", glow: "var(--color-bust)" }
+    ? { text: "text-bust", border: "border-bust/50", label: "Bust" }
     : bullseye
-      ? { border: "border-amber/60", bg: "bg-amber/10", text: "text-amber", label: "Bullseye", icon: "★", glow: "var(--color-amber)" }
-      : { border: "border-hit/50", bg: "bg-hit/10", text: "text-hit", label: "Hit", icon: "✓", glow: "var(--color-hit)" };
+      ? { text: "text-amber", border: "border-amber/60", label: "Bullseye" }
+      : { text: "text-hit", border: "border-hit/50", label: "Hit" };
 
   return (
-    <div
-      className={`card animate-pop-in relative overflow-hidden border p-6 ${tone.border} ${tone.bg}`}
-      style={{ boxShadow: `0 0 0 1px ${tone.glow}22, 0 20px 60px -30px ${tone.glow}` }}
-    >
-      <div
-        className="animate-flare pointer-events-none absolute -top-10 right-0 h-40 w-40 rounded-full"
-        style={{ background: `radial-gradient(circle, ${tone.glow}55, transparent 70%)` }}
-        aria-hidden
-      />
-
-      <div className="relative flex items-start justify-between gap-4">
+    <div className={`card animate-pop-in border p-6 ${tone.border}`} role="status">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <p className={`flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-widest ${tone.text}`}>
-            <span
-              className="animate-scale-in flex h-7 w-7 items-center justify-center rounded-full text-xs"
-              style={{ background: `${tone.glow}22`, boxShadow: `0 0 16px -2px ${tone.glow}` }}
-              aria-hidden
-            >
-              {tone.icon}
-            </span>
-            {tone.label}
-          </p>
-          <p className="animate-rise-in mt-2 text-3xl font-semibold">
-            The answer is <span className="tabular text-amber">{target}</span>
+          <span className={`stamp animate-stamp ${tone.text}`}>{tone.label}</span>
+          <p className="animate-rise-in mt-4 font-display text-3xl font-semibold">
+            It was <span className="tabular-nums text-amber">{target}</span>
           </p>
           <p className="animate-rise-in mt-2 text-sm text-muted" style={{ animationDelay: "80ms" }}>
             You picked{" "}
@@ -53,9 +35,9 @@ export function RevealPanel({ result, startYear, endYear, isFinalRound, onContin
               {startYear}&ndash;{endYear}
             </span>
             {bust
-              ? ` — off by ${missedBy} ${missedBy === 1 ? "year" : "years"}.`
+              ? `, off by ${missedBy} ${missedBy === 1 ? "year" : "years"}.`
               : bullseye
-                ? " — exactly right, on a single year."
+                ? ", exactly right on a single year."
                 : "."}
           </p>
         </div>
@@ -68,7 +50,7 @@ export function RevealPanel({ result, startYear, endYear, isFinalRound, onContin
         </div>
       </div>
 
-      <Button onClick={onContinue} className="relative mt-6 w-full">
+      <Button onClick={onContinue} className="mt-6 w-full" autoFocus>
         {isFinalRound ? "See your results" : "Next round"}
       </Button>
     </div>

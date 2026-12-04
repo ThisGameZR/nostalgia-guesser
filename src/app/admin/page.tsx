@@ -53,7 +53,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <nav className="mt-5 flex flex-wrap gap-2" aria-label="Queue filter">
         <Link
           href="/admin/library"
-          className="rounded-full border border-line px-3.5 py-1.5 text-sm text-muted transition hover:border-brand/50"
+          className="rounded-md border border-line px-3.5 py-1.5 text-sm text-muted transition hover:border-amber/50"
         >
           Item library
         </Link>
@@ -61,10 +61,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <Link
             key={tab}
             href={`/admin?status=${tab}`}
-            className={`rounded-full border px-3.5 py-1.5 text-sm capitalize transition ${
+            className={`rounded-md border px-3.5 py-1.5 text-sm capitalize transition ${
               tab === status
                 ? "border-brand bg-brand/10"
-                : "border-line text-muted hover:border-brand/50"
+                : "border-line text-muted hover:border-amber/50"
             }`}
           >
             {tab}

@@ -129,19 +129,19 @@ export function ConfidenceSlider({
     <div className="select-none">
       <div className="mb-3 flex items-end justify-between gap-4">
         <div>
-          <div className="tabular text-3xl font-semibold">
+          <div className="font-display text-4xl font-semibold tabular-nums">
             {startYear}
             <span className="mx-2 text-muted">&ndash;</span>
             {endYear}
           </div>
           <p className="text-xs text-muted">
-            {width === 1 ? "Single year — all or nothing" : `${width} year window`}
+            {width === 1 ? "Single year: all or nothing" : `${width} year window`}
           </p>
         </div>
         <div className="text-right">
           <div
             key={potential}
-            className="tabular animate-count-glow text-2xl font-semibold text-amber"
+            className="tabular animate-pop-in text-2xl font-semibold text-amber"
           >
             {potential.toLocaleString()}
           </div>
@@ -152,18 +152,35 @@ export function ConfidenceSlider({
       <div
         ref={trackRef}
         onPointerDown={handleTrackPointerDown}
-        className={`relative h-14 touch-none ${disabled ? "opacity-70" : "cursor-pointer"}`}
+        className={`relative mx-4 h-20 touch-none ${disabled ? "opacity-70" : "cursor-pointer"}`}
       >
-        <div className="absolute inset-x-0 top-6 h-2 rounded-full bg-raised" />
+        {/* The year ruler: a tick per year, longer at decades. */}
+        <div className="absolute inset-x-0 top-9 h-4" aria-hidden>
+          {Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i).map((year) => {
+            const inWindow = year >= startYear && year <= endYear;
+            const decade = year % 10 === 0;
+            return (
+              <span
+                key={year}
+                className={`absolute top-0 w-px -translate-x-1/2 ${decade ? "h-4" : year % 5 === 0 ? "h-3" : "h-2"} ${
+                  inWindow ? "bg-amber" : "bg-muted/50"
+                }`}
+                style={{ left: `${percentFor(year)}%` }}
+              />
+            );
+          })}
+        </div>
 
+        {/* The chosen window, like a highlighted strip of film. */}
         <div
-          className="absolute top-6 h-2 rounded-full bg-gradient-to-r from-brand via-brand-2 to-cyan shadow-[0_0_16px_-2px_var(--color-brand)] transition-[left,right] duration-75"
+          className="absolute top-6 h-8 rounded-sm border border-amber/70 bg-amber/20 transition-[left,right] duration-75"
           style={{ left: `${startPercent}%`, right: `${100 - endPercent}%` }}
+          aria-hidden
         />
 
         {targetYear !== null && (
           <div
-            className="animate-scale-in absolute top-2.5 h-9 w-1 -translate-x-1/2 rounded-full bg-amber shadow-[0_0_12px_2px_var(--color-amber)]"
+            className="animate-scale-in absolute top-3 h-14 w-0.5 -translate-x-1/2 bg-brand"
             style={{ left: `${percentFor(targetYear)}%` }}
             aria-hidden
           />
@@ -177,10 +194,11 @@ export function ConfidenceSlider({
               type="button"
               role="slider"
               aria-label={thumb === "start" ? "Earliest year" : "Latest year"}
-              aria-valuemin={MIN_YEAR}
-              aria-valuemax={MAX_YEAR}
+              aria-orientation="horizontal"
+              aria-valuemin={thumb === "start" ? MIN_YEAR : startYear}
+              aria-valuemax={thumb === "start" ? endYear : MAX_YEAR}
               aria-valuenow={value}
-              aria-valuetext={String(value)}
+              aria-valuetext={`${thumb === "start" ? "Earliest" : "Latest"} year ${value}`}
               aria-disabled={disabled}
               disabled={disabled}
               onPointerDown={handlePointerDown(thumb)}
@@ -188,20 +206,22 @@ export function ConfidenceSlider({
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
               onKeyDown={handleKeyDown(thumb)}
-              className={`absolute top-3 h-8 w-8 -translate-x-1/2 touch-none rounded-full border-2 border-text bg-ink shadow-lg transition-all duration-150 ${
-                dragging === thumb
-                  ? "scale-125 shadow-[0_0_0_6px_color-mix(in_oklab,var(--color-brand)_35%,transparent)]"
-                  : "hover:scale-110 hover:shadow-[0_0_0_5px_color-mix(in_oklab,var(--color-brand)_25%,transparent)]"
+              className={`absolute top-4 flex h-12 w-6 -translate-x-1/2 touch-none items-center justify-center rounded-[3px] border border-ink/60 bg-paper text-paper-ink shadow-[0_3px_8px_rgb(0_0_0/0.55)] transition-transform duration-150 ${
+                dragging === thumb ? "scale-110" : "hover:scale-105"
               }`}
               style={{ left: `${percentFor(value)}%` }}
             >
-              <span className="pointer-events-none absolute inset-1.5 rounded-full bg-text/90" />
+              <span className="flex gap-0.5" aria-hidden>
+                <span className="h-5 w-px bg-paper-ink/60" />
+                <span className="h-5 w-px bg-paper-ink/60" />
+                <span className="h-5 w-px bg-paper-ink/60" />
+              </span>
             </button>
           );
         })}
       </div>
 
-      <div className="relative mt-1 h-5 text-xs text-muted">
+      <div className="relative mx-4 mt-1 h-5 text-xs text-muted">
         {DECADES.map((decade) => (
           <span
             key={decade}
@@ -213,8 +233,12 @@ export function ConfidenceSlider({
         ))}
       </div>
 
+      <p className="mt-3 text-center text-xs text-muted">
+        Drag the tabs, or focus one and use the arrow keys. Shift or Page Up/Down moves faster.
+      </p>
+
       {maxWidth !== undefined && (
-        <p className="mt-2 text-center text-xs text-cyan">
+        <p className="mt-2 text-center text-xs text-amber">
           Maximum window this round: {maxWidth} {maxWidth === 1 ? "year" : "years"}
         </p>
       )}

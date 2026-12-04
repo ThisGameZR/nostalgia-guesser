@@ -113,7 +113,7 @@ export function SubmissionForm() {
           accept="image/png,image/jpeg,image/webp"
           required
           onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
-          className="w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-raised file:px-4 file:py-2 file:text-sm file:font-medium file:text-text"
+          className="w-full text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-raised file:px-4 file:py-2 file:text-sm file:font-medium file:text-text"
         />
         <span className="mt-1 block text-xs text-muted">
           Freely licensed only. Wikimedia Commons is the safest source.
@@ -126,7 +126,7 @@ export function SubmissionForm() {
         <img
           src={preview}
           alt="Preview of the image you selected"
-          className="max-h-48 rounded-xl border border-line object-contain"
+          className="max-h-48 rounded-md border border-line object-contain"
         />
       )}
 
@@ -194,7 +194,7 @@ export function SubmissionForm() {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-brand focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-brand)_25%,transparent)]";
+  "w-full rounded-md border border-line bg-ink px-4 py-2.5 text-sm outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/50";
 
 function Field({
   label,

@@ -30,8 +30,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
   return (
     <div className="pt-10">
       <div className="animate-rise-in text-center">
-        <p className="eyebrow justify-center">Pro</p>
-        <h1 className="heading-gradient mt-3 text-4xl font-bold sm:text-5xl">
+        <h1 className="text-4xl font-semibold sm:text-5xl">
           Play as much as you remember
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-sm text-muted">
@@ -40,7 +39,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
       </div>
 
       {cancelled && (
-        <p className="mx-auto mt-6 max-w-md rounded-xl border border-line bg-raised px-4 py-3 text-center text-sm text-muted">
+        <p className="mx-auto mt-6 max-w-md rounded-md border border-line bg-raised px-4 py-3 text-center text-sm text-muted">
           Checkout cancelled. Nothing was charged.
         </p>
       )}
@@ -59,7 +58,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
           </ul>
           <Link
             href="/"
-            className="mt-6 block rounded-xl border border-line py-2.5 text-center text-sm font-semibold transition hover:border-brand hover:shadow-[0_0_16px_-6px_var(--color-brand)]"
+            className="mt-6 block rounded-md border border-line py-2.5 text-center text-sm font-semibold transition hover:border-amber/60"
           >
             Play today&apos;s puzzle
           </Link>
@@ -69,14 +68,9 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
           className="card glow-amber animate-rise-in relative overflow-hidden border-amber/40 p-6"
           style={{ animationDelay: "100ms" }}
         >
-          <div
-            className="animate-glow-pulse pointer-events-none absolute -top-24 right-0 h-64 w-64 rounded-full"
-            style={{ background: "radial-gradient(circle, var(--color-amber)33, transparent 70%)" }}
-            aria-hidden
-          />
           <div className="relative flex items-center justify-between">
             <h2 className="font-display text-xl font-semibold text-amber">Pro</h2>
-            <span className="rounded bg-amber/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber shadow-[0_0_12px_-4px_var(--color-amber)]">
+            <span className="rounded bg-amber/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber">
               Best value yearly
             </span>
           </div>
@@ -99,13 +93,13 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
 
           <div className="relative mt-6">
             {viewer.isPro ? (
-              <p className="rounded-xl border border-hit/40 bg-hit/10 px-4 py-2.5 text-center text-sm text-hit">
+              <p className="rounded-md border border-hit/40 bg-hit/10 px-4 py-2.5 text-center text-sm text-hit">
                 You are already on Pro.
               </p>
             ) : needsAccount ? (
               <Link
                 href="/login?next=%2Fpricing"
-                className="btn-shine relative block overflow-hidden rounded-xl bg-gradient-to-r from-amber to-amber/80 py-2.5 text-center text-sm font-semibold text-ink shadow-[0_8px_24px_-10px_var(--color-amber)] transition-transform hover:-translate-y-0.5"
+                className="relative block rounded-md bg-amber py-2.5 text-center text-sm font-semibold text-ink transition-transform hover:-translate-y-0.5"
               >
                 Create an account to subscribe
               </Link>

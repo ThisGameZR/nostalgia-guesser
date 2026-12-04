@@ -19,8 +19,7 @@ export default async function DuelPage() {
 
   return (
     <div className="animate-rise-in pt-8">
-      <p className="eyebrow">Duel</p>
-      <h1 className="heading-gradient mt-2 text-3xl font-bold">Head to head</h1>
+      <h1 className="text-3xl font-semibold sm:text-4xl">Head to head</h1>
       <p className="mt-2 max-w-xl text-sm text-muted">
         Thirty seconds a round. Let the clock run out and you score nothing for it.
       </p>

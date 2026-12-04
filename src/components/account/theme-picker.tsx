@@ -54,9 +54,9 @@ export function ThemePicker({ current, unlocked }: { current: string; unlocked: 
               type="button"
               disabled={pending}
               onClick={() => choose(theme.id, theme.locked)}
-              className={`rounded-xl border p-4 text-left transition-all duration-200 ${
+              className={`rounded-md border p-4 text-left transition-all duration-200 ${
                 active
-                  ? "border-brand bg-brand/5 shadow-[0_0_20px_-8px_var(--color-brand)]"
+                  ? "border-brand bg-brand/5"
                   : "border-line hover:border-brand/50 hover:-translate-y-0.5"
               }`}
             >

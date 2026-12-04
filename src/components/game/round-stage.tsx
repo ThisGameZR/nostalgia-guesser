@@ -12,6 +12,11 @@ type Props = {
   revealed?: boolean;
 };
 
+/**
+ * The item is a mounted print: cream border, caption strip underneath. Revealing
+ * the answer "develops" the photo (it washes in from a dark, soft state) and the
+ * caption gets written in; the unrevealed caption is deliberately blank paper.
+ */
 export function RoundStage({
   name,
   blurb,
@@ -22,68 +27,60 @@ export function RoundStage({
   revealed = false,
 }: Props) {
   return (
-    <figure className="animate-pop-in">
-      <div
-        className={`scanlines relative aspect-[4/3] w-full overflow-hidden rounded-2xl border bg-raised transition-all duration-500 ${
-          revealed
-            ? "border-brand/50 shadow-[0_0_0_1px_var(--color-brand),0_20px_60px_-24px_var(--color-brand)]"
-            : "border-line"
-        }`}
-      >
-        <Image
-          key={imagePath}
-          src={itemImageUrl(imagePath)}
-          alt={revealed ? name : "Mystery nostalgia item"}
-          fill
-          priority={priority}
-          sizes="(max-width: 768px) 100vw, 640px"
-          className="object-contain p-4 transition-transform duration-700 ease-out"
-        />
-        <div className="scanlines-overlay pointer-events-none absolute inset-0" />
-        {!revealed && (
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent"
-            aria-hidden
+    <figure className="animate-pop-in mx-auto w-full max-w-xl">
+      <div className="print -rotate-[0.6deg] pb-4 transition-transform duration-500">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1a1510] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_40px_rgb(0_0_0/0.45)]">
+          <Image
+            key={imagePath}
+            src={itemImageUrl(imagePath)}
+            alt={revealed ? name : "Mystery nostalgia item"}
+            fill
+            priority={priority}
+            sizes="(max-width: 768px) 100vw, 576px"
+            className={`object-contain p-3 ${revealed ? "animate-develop" : ""}`}
           />
-        )}
-        {revealed && (
-          <div
-            className="animate-flare pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,color-mix(in_oklab,var(--color-brand)_35%,transparent),transparent_70%)]"
-            aria-hidden
-          />
-        )}
+        </div>
+
+        <figcaption className="min-h-[4.25rem] pt-3 text-center">
+          {revealed ? (
+            <>
+              <h2 className="animate-rise-in font-display text-2xl font-semibold leading-tight">
+                {name}
+              </h2>
+              {blurb && (
+                <p
+                  className="animate-rise-in mt-0.5 font-display text-sm italic text-paper-ink/75"
+                  style={{ animationDelay: "80ms" }}
+                >
+                  {blurb}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="pt-1.5 font-display text-lg italic text-paper-ink/70">
+              What year was this?
+            </p>
+          )}
+        </figcaption>
       </div>
 
-      <figcaption className="mt-4 text-center">
-        {revealed ? (
-          <>
-            <h2 className="animate-rise-in text-2xl font-semibold">{name}</h2>
-            {blurb && <p className="animate-rise-in mt-1 text-sm text-muted" style={{ animationDelay: "80ms" }}>{blurb}</p>}
-          </>
-        ) : (
-          <p className="text-sm text-muted">
-            <span className="mr-1 inline-block animate-glow-pulse text-brand">&#9679;</span>
-            What year did this land?
-          </p>
-        )}
-        {attribution && (
-          <p className="mt-2 text-[11px] text-muted/70">
-            Image:{" "}
-            {sourceUrl ? (
-              <a
-                href={sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2 hover:text-muted"
-              >
-                {attribution}
-              </a>
-            ) : (
-              attribution
-            )}
-          </p>
-        )}
-      </figcaption>
+      {attribution && (
+        <p className="mt-3 text-center text-[11px] text-muted">
+          Photo:{" "}
+          {sourceUrl ? (
+            <a
+              href={sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-text"
+            >
+              {attribution}
+            </a>
+          ) : (
+            attribution
+          )}
+        </p>
+      )}
     </figure>
   );
 }

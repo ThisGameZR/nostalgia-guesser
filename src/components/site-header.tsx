@@ -1,32 +1,37 @@
 import Link from "next/link";
 import { getViewer } from "@/lib/auth";
 
+/** A film frame with a notch cut in each corner, drawn once and reused as the mark. */
+function FrameMark() {
+  return (
+    <svg viewBox="0 0 28 22" width="28" height="22" aria-hidden className="text-amber">
+      <rect x="1.5" y="1.5" width="25" height="19" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+      <rect x="6" y="6" width="16" height="10" fill="currentColor" opacity="0.9" />
+      <path d="M9 14l3-3 2 2 3-4 3 5z" fill="var(--color-ink)" />
+    </svg>
+  );
+}
+
 export async function SiteHeader() {
   const viewer = await getViewer();
   const signedIn = viewer.userId !== null && !viewer.isAnonymous;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-ink/70 backdrop-blur-xl">
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-brand to-transparent opacity-70"
-        aria-hidden
-      />
-      <div className="mx-auto flex w-full max-w-5xl items-center gap-4 px-4 py-3 sm:px-6">
-        <Link
-          href="/"
-          className="group flex items-center gap-2 font-display text-lg font-semibold transition hover:opacity-90"
-        >
-          <span
-            aria-hidden
-            className="animate-glow-pulse text-brand drop-shadow-[0_0_10px_var(--color-brand)] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6"
-          >
-            &#9647;&#9646;&#9647;
+    <header className="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur-sm">
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-2 sm:gap-4 px-4 py-3 sm:px-6">
+        <Link href="/" className="group flex items-center gap-2.5 transition hover:opacity-90">
+          <span className="transition-transform duration-300 group-hover:-rotate-3">
+            <FrameMark />
           </span>
-          <span className="heading-gradient">NostalgiaGuessr</span>
+          <span className="font-display text-lg font-semibold tracking-tight sm:text-xl">
+            Nostalgia<span className="italic text-amber">Guessr</span>
+          </span>
         </Link>
 
-        <nav className="ml-auto flex items-center gap-1 text-sm">
-          <HeaderLink href="/leaderboard">Leaderboard</HeaderLink>
+        <nav className="ml-auto flex items-center gap-0.5 text-sm" aria-label="Main">
+          <HeaderLink href="/leaderboard" className="hidden sm:block">
+            Leaderboard
+          </HeaderLink>
           {viewer.isPro ? (
             <>
               <HeaderLink href="/arcade">Arcade</HeaderLink>
@@ -40,27 +45,18 @@ export async function SiteHeader() {
           ) : (
             <Link
               href="/pricing"
-              className="relative rounded-lg px-3 py-1.5 font-semibold text-amber transition hover:bg-amber/10"
+              className="whitespace-nowrap rounded-md px-3 py-2 font-semibold text-amber transition hover:bg-amber/10"
             >
               Go Pro
             </Link>
           )}
           {viewer.isAdmin && <HeaderLink href="/admin">Admin</HeaderLink>}
-          {signedIn ? (
-            <Link
-              href="/account"
-              className="rounded-lg border border-line px-3 py-1.5 transition hover:border-brand hover:shadow-[0_0_16px_-4px_var(--color-brand)]"
-            >
-              {viewer.profile?.display_name ?? "Account"}
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded-lg border border-line px-3 py-1.5 transition hover:border-brand hover:shadow-[0_0_16px_-4px_var(--color-brand)]"
-            >
-              Sign in
-            </Link>
-          )}
+          <Link
+            href={signedIn ? "/account" : "/login"}
+            className="ml-1 max-w-28 truncate rounded-md border border-line px-3 py-2 transition hover:border-amber/60"
+          >
+            {signedIn ? (viewer.profile?.display_name ?? "Account") : "Sign in"}
+          </Link>
         </nav>
       </div>
     </header>
@@ -79,10 +75,9 @@ function HeaderLink({
   return (
     <Link
       href={href}
-      className={`group relative rounded-lg px-3 py-1.5 text-muted transition hover:text-text ${className}`}
+      className={`rounded-md px-3 py-2 text-muted transition hover:text-text hover:underline hover:decoration-amber hover:underline-offset-8 ${className}`}
     >
       {children}
-      <span className="pointer-events-none absolute inset-x-3 -bottom-px h-0.5 origin-center scale-x-0 rounded-full bg-gradient-to-r from-brand to-cyan transition-transform duration-200 group-hover:scale-x-100" />
     </Link>
   );
 }

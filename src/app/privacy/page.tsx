@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <article className="prose-legal mx-auto max-w-2xl space-y-6 pt-10 text-sm leading-relaxed text-muted">
       <div>
         <p className="text-xs uppercase tracking-[0.2em] text-brand">Legal</p>
-        <h1 className="mt-2 text-3xl font-semibold text-text">Privacy policy</h1>
+        <h1 className="text-3xl font-semibold text-text">Privacy policy</h1>
         <p className="mt-2 text-xs">Last updated: 23 September 2026</p>
       </div>
 

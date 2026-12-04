@@ -31,8 +31,7 @@ export default async function StatsPage() {
   return (
     <div className="animate-rise-in space-y-6 pt-8">
       <div>
-        <p className="eyebrow">Your record</p>
-        <h1 className="heading-gradient mt-2 text-3xl font-bold">Cultural memory, measured</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Cultural memory, measured</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -77,7 +76,7 @@ export default async function StatsPage() {
             </p>
             <Link
               href="/pricing"
-              className="mt-3 inline-block rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-ink"
+              className="mt-3 inline-block rounded-md bg-amber px-4 py-2 text-sm font-semibold text-ink"
             >
               Unlock detailed stats
             </Link>
@@ -93,7 +92,7 @@ export default async function StatsPage() {
                   <span className="tabular w-14 shrink-0 text-muted">{decade}s</span>
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-raised">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-brand to-cyan"
+                      className="h-full rounded-full bg-amber"
                       style={{ width: `${rate}%` }}
                     />
                   </div>
@@ -114,7 +113,7 @@ function Stat({ label, value, accent = false }: { label: string; value: number; 
   return (
     <div className={`card card-hover p-4 ${accent ? "glow-amber" : ""}`}>
       <p
-        className={`tabular text-2xl font-semibold ${accent ? "animate-glow-pulse text-amber" : ""}`}
+        className={`tabular text-2xl font-semibold ${accent ? "text-amber" : ""}`}
       >
         {value.toLocaleString()}
       </p>

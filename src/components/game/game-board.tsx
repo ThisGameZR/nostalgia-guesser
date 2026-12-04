@@ -121,18 +121,24 @@ export function GameBoard({ mode, era = null, isPro, streak }: Props) {
 
   if (error && !session) {
     return (
-      <div className="card mt-8 border-bust/40 p-6 text-sm text-bust">
-        <p className="font-semibold">Could not start the game</p>
-        <p className="mt-1 text-muted">{error}</p>
+      <div className="card mt-8 border-bust/50 p-6 text-sm" role="alert">
+        <p className="font-display text-xl text-bust">The projector will not start.</p>
+        <p className="mt-2 text-muted">{error}</p>
+        <Button variant="secondary" className="mt-4" onClick={restart}>
+          Try again
+        </Button>
       </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="mt-8 space-y-4" aria-busy>
-        <div className="aspect-[4/3] w-full animate-pulse rounded-2xl border border-line bg-raised bg-[linear-gradient(110deg,transparent_40%,color-mix(in_oklab,var(--color-brand)_12%,transparent)_50%,transparent_60%)] bg-[length:200%_100%]" />
-        <div className="h-14 animate-pulse rounded-xl bg-raised" />
+      <div className="mt-8 space-y-4" aria-busy aria-label="Loading today's puzzle" role="status">
+        <div className="print mx-auto max-w-xl pb-4">
+          <div className="aspect-[4/3] w-full animate-pulse bg-[#1a1510]" />
+          <div className="mx-auto mt-3 h-6 w-40 animate-pulse rounded bg-paper-ink/15" />
+        </div>
+        <div className="card h-48 animate-pulse" />
       </div>
     );
   }
@@ -158,16 +164,20 @@ export function GameBoard({ mode, era = null, isPro, streak }: Props) {
   return (
     <div className="mt-6 space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex gap-1.5" role="group" aria-label="Round progress">
+        <div
+          className="flex items-center gap-2"
+          role="group"
+          aria-label={`Round ${Math.min(session.current_round + 1, session.round_count)} of ${session.round_count}`}
+        >
           {Array.from({ length: Math.min(session.round_count, 12) }).map((_, index) => (
             <span
               key={index}
-              className={`h-1.5 w-8 rounded-full transition-all duration-300 ${
+              className={`h-4 w-6 rounded-[2px] border transition-colors duration-300 ${
                 index < (result ? result.session.current_round : session.current_round)
-                  ? "bg-gradient-to-r from-brand to-cyan shadow-[0_0_8px_-1px_var(--color-brand)]"
+                  ? "border-amber bg-amber"
                   : index === session.current_round
-                    ? "bg-text"
-                    : "bg-line"
+                    ? "border-text bg-text/20"
+                    : "border-line"
               }`}
             />
           ))}
@@ -232,7 +242,7 @@ export function GameBoard({ mode, era = null, isPro, streak }: Props) {
           />
 
           {hint && (
-            <p className="animate-rise-in rounded-xl border border-cyan/40 bg-cyan/10 px-4 py-2.5 text-sm text-cyan shadow-[0_0_20px_-8px_var(--color-cyan)]">
+            <p className="animate-rise-in rounded-xl border border-amber/40 bg-amber/10 px-4 py-2.5 text-sm text-amber shadow-[0_0_20px_-8px_var(--color-cyan)]">
               Hint: this one landed somewhere in {hint.from}&ndash;{hint.to}. Scoring for this
               round is reduced by 25%.
             </p>
@@ -240,7 +250,7 @@ export function GameBoard({ mode, era = null, isPro, streak }: Props) {
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button onClick={lockIn} disabled={busy} className="flex-1">
-              {busy ? "Scoring..." : "Lock in this range"}
+              {busy ? "Developing…" : "Lock in this range"}
             </Button>
             {!isPro && !hint && (
               <Button variant="secondary" onClick={takeHint} disabled={busy}>
@@ -249,7 +259,11 @@ export function GameBoard({ mode, era = null, isPro, streak }: Props) {
             )}
           </div>
 
-          {error && <p className="text-sm text-bust">{error}</p>}
+          {error && (
+            <p className="text-sm text-bust" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       )}
 

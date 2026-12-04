@@ -27,23 +27,22 @@ export default async function DailyPage() {
 
   return (
     <div className="pt-8">
-      <div className="animate-rise-in flex flex-wrap items-end justify-between gap-3">
+      <div className="animate-rise-in flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Daily Rush</p>
-          <h1 className="heading-gradient mt-2 text-4xl font-bold sm:text-5xl">
-            Five items. Five windows of time.
+          <h1 className="max-w-2xl text-4xl font-semibold leading-[1.05] sm:text-5xl">
+            Five photographs.
+            <br />
+            <span className="italic text-amber">Name the years.</span>
           </h1>
-          <p className="mt-3 max-w-xl text-sm text-muted">
-            Drag both ends of the slider to the years you think it landed between. Narrow your
-            window for more points, but if the answer falls outside it you score nothing.
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
+            Drag both tabs on the ruler to the years you think it landed between. A narrow window
+            scores big, but if the answer falls outside it you score nothing.
           </p>
         </div>
 
         {streak !== null && streak > 0 && (
           <div className="card glow-amber animate-scale-in px-4 py-2 text-center">
-            <p className="tabular animate-glow-pulse text-2xl font-semibold text-amber">
-              {streak}&#128293;
-            </p>
+            <p className="tabular text-2xl font-semibold text-amber">{streak}</p>
             <p className="text-[11px] uppercase tracking-wider text-muted">day streak</p>
           </div>
         )}

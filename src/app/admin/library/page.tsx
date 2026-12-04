@@ -45,7 +45,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/admin/li
       <nav className="mt-5 flex flex-wrap gap-2" aria-label="Library filter">
         <Link
           href="/admin"
-          className="rounded-full border border-line px-3.5 py-1.5 text-sm text-muted transition hover:border-brand/50"
+          className="rounded-md border border-line px-3.5 py-1.5 text-sm text-muted transition hover:border-amber/50"
         >
           Submissions
         </Link>
@@ -53,10 +53,10 @@ export default async function LibraryPage({ searchParams }: PageProps<"/admin/li
           <Link
             key={tab}
             href={`/admin/library?status=${tab}`}
-            className={`rounded-full border px-3.5 py-1.5 text-sm capitalize transition ${
+            className={`rounded-md border px-3.5 py-1.5 text-sm capitalize transition ${
               tab === status
                 ? "border-brand bg-brand/10"
-                : "border-line text-muted hover:border-brand/50"
+                : "border-line text-muted hover:border-amber/50"
             }`}
           >
             {tab}

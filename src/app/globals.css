@@ -1,25 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0a0912;
-  --color-surface: #14121f;
-  --color-raised: #1d192c;
-  --color-line: #2e2942;
-  --color-text: #f5f2ea;
-  --color-muted: #9b93b4;
-  --color-brand: #ff3d81;
-  --color-brand-dim: #b3245a;
-  --color-brand-2: #a855f7;
-  --color-cyan: #34e0d8;
-  --color-amber: #ffc857;
-  --color-hit: #46d17f;
-  --color-bust: #ff5f5f;
+  /* Darkroom palette: warm near-black, paper-cream text, safelight red. */
+  --color-ink: #15110d;
+  --color-surface: #1e1914;
+  --color-raised: #292219;
+  --color-line: #3d3427;
+  --color-text: #f1e8d6;
+  --color-muted: #b0a48d;
+  --color-brand: #e0482c;
+  --color-brand-dim: #a8321d;
+  --color-brand-2: #c9822b;
+  --color-cyan: #7fbdb0;
+  --color-amber: #f2b84b;
+  --color-hit: #8cc474;
+  --color-bust: #f27a62;
+  --color-paper: #eee3cb;
+  --color-paper-ink: #2b2219;
 
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --radius-card: 1rem;
+  --radius-card: 0.5rem;
 }
 
 /* Cosmetic themes only retint the tokens, so every utility follows along. */
@@ -56,9 +59,8 @@
   body {
     position: relative;
     background:
-      radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in oklab, var(--color-brand) 22%, transparent), transparent),
-      radial-gradient(ellipse 60% 40% at 90% 10%, color-mix(in oklab, var(--color-cyan) 13%, transparent), transparent),
-      radial-gradient(ellipse 50% 40% at 5% 60%, color-mix(in oklab, var(--color-brand-2) 12%, transparent), transparent),
+      radial-gradient(ellipse 90% 60% at 50% -15%, color-mix(in oklab, var(--color-amber) 9%, transparent), transparent),
+      radial-gradient(ellipse 120% 80% at 50% 120%, rgb(0 0 0 / 0.45), transparent),
       var(--color-ink);
     background-attachment: fixed;
     color: var(--color-text);
@@ -66,37 +68,67 @@
     overflow-x: hidden;
   }
 
+  /* Film grain over the whole page. Static, so it costs nothing at runtime. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
   h1, h2, h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--color-brand) 55%, transparent);
-    color: var(--color-text);
+    background: color-mix(in oklab, var(--color-amber) 55%, transparent);
+    color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-cyan);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-amber);
+    outline-offset: 3px;
     border-radius: 4px;
+  }
+
+  * {
+    scrollbar-color: var(--color-line) transparent;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-amber);
+  }
+
+  a {
+    text-underline-offset: 3px;
   }
 }
 
+/* A filed card: flat paper slip with a hairline edge and a soft drop. */
 @utility card {
   position: relative;
   border-radius: var(--radius-card);
   border: 1px solid var(--color-line);
-  background: color-mix(in oklab, var(--color-surface) 88%, transparent);
-  backdrop-filter: blur(12px);
-  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+  background: var(--color-surface);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-text) 6%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 10px 24px -14px rgb(0 0 0 / 0.6);
+  transition: border-color 200ms ease, transform 200ms ease;
 }
 
 @utility card-hover {
   &:hover {
-    border-color: color-mix(in oklab, var(--color-brand) 55%, var(--color-line));
-    box-shadow: 0 16px 40px -20px color-mix(in oklab, var(--color-brand) 65%, transparent);
-    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--color-amber) 45%, var(--color-line));
+    transform: translateY(-1px);
   }
 }
 
@@ -105,130 +137,66 @@
   font-family: var(--font-mono);
 }
 
-/* Gradient-filled label text used for section eyebrows across every page. */
-@utility eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  background-image: linear-gradient(90deg, var(--color-brand), var(--color-cyan));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-.eyebrow::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: var(--color-brand);
-  box-shadow: 0 0 10px 2px color-mix(in oklab, var(--color-brand) 70%, transparent);
-  flex: none;
-}
-
-/* Animated gradient headline text, reserved for the one big headline per page. */
-@utility heading-gradient {
-  background-image: linear-gradient(
-    100deg,
-    var(--color-text) 10%,
-    var(--color-brand) 35%,
-    var(--color-cyan) 55%,
-    var(--color-text) 80%
-  );
-  background-size: 220% auto;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .heading-gradient {
-    animation: gradient-pan 7s ease infinite;
-  }
-}
-
+/* Accent surfaces keep the card shape and only change the edge colour. */
 @utility glow-brand {
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-brand) 45%, transparent),
-    0 12px 32px -12px color-mix(in oklab, var(--color-brand) 70%, transparent);
+  border-color: color-mix(in oklab, var(--color-brand) 55%, var(--color-line));
 }
 @utility glow-cyan {
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-cyan) 40%, transparent),
-    0 12px 32px -12px color-mix(in oklab, var(--color-cyan) 60%, transparent);
+  border-color: color-mix(in oklab, var(--color-cyan) 50%, var(--color-line));
 }
 @utility glow-amber {
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-amber) 45%, transparent),
-    0 12px 32px -12px color-mix(in oklab, var(--color-amber) 60%, transparent);
+  border-color: color-mix(in oklab, var(--color-amber) 55%, var(--color-line));
 }
 
-/* Soft drifting orbs behind the whole app; a bit of parallax life at zero JS cost. */
-@utility aurora-field {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-@utility aurora-blob {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(70px);
-  opacity: 0.5;
-  will-change: transform;
+/* A mounted photo print: cream border, heavier at the foot for the caption. */
+@utility print {
+  background: var(--color-paper);
+  color: var(--color-paper-ink);
+  padding: 0.9rem 0.9rem 0;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.4),
+    0 18px 30px -12px rgb(0 0 0 / 0.75),
+    0 40px 60px -30px rgb(0 0 0 / 0.6);
 }
 
-/* The scanline wash is the one nod to CRT nostalgia; it stays under 4% opacity
-   so it never fights the item photography. */
-@utility scanlines {
-  position: relative;
+/* Rubber-stamp label used for verdicts. */
+@utility stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  opacity: 0.92;
 }
-@utility scanlines-overlay {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.035) 0px,
-    rgba(255, 255, 255, 0.035) 1px,
-    transparent 1px,
-    transparent 3px
-  );
+
+/* Primary action: a solid brand slab with a printed-ink edge. */
+@utility btn-solid {
+  background: var(--color-brand);
+  color: #fff7ea;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.22), 0 6px 14px -8px var(--color-brand);
+}
+
+@keyframes develop {
+  0% { filter: grayscale(1) sepia(0.6) brightness(0.35) contrast(1.4) blur(3px); }
+  60% { filter: grayscale(0.4) sepia(0.4) brightness(0.8) contrast(1.15) blur(0.5px); }
+  100% { filter: none; }
+}
+
+@keyframes stamp-in {
+  0% { opacity: 0; transform: rotate(-9deg) scale(1.7); }
+  70% { opacity: 1; transform: rotate(-3deg) scale(0.97); }
+  100% { opacity: 0.92; transform: rotate(-3deg) scale(1); }
 }
 
 @keyframes pop-in {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: none; }
-}
-
-@keyframes flare {
-  0% { opacity: 0; transform: scale(0.6); }
-  40% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.6); }
-}
-
-@keyframes gradient-pan {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-@keyframes float-slow {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(3%, -4%) scale(1.05); }
-  66% { transform: translate(-3%, 3%) scale(0.97); }
-}
-
-@keyframes float-slower {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-4%, 4%) scale(1.08); }
-}
-
-@keyframes glow-pulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
-
-@keyframes shine-sweep {
-  0% { transform: translateX(-130%) skewX(-15deg); }
-  100% { transform: translateX(230%) skewX(-15deg); }
 }
 
 @keyframes rise-in {
@@ -241,23 +209,9 @@
   to { opacity: 1; transform: scale(1); }
 }
 
-@keyframes count-glow {
-  0% { text-shadow: 0 0 0 transparent; }
-  40% { text-shadow: 0 0 24px color-mix(in oklab, var(--color-amber) 70%, transparent); }
-  100% { text-shadow: 0 0 0 transparent; }
-}
-
-@keyframes marquee-x {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .animate-pop-in {
     animation: pop-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .animate-flare {
-    animation: flare 700ms ease-out both;
   }
   .animate-rise-in {
     animation: rise-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -265,44 +219,20 @@
   .animate-scale-in {
     animation: scale-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .animate-glow-pulse {
-    animation: glow-pulse 2.4s ease-in-out infinite;
+  .animate-develop {
+    animation: develop 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .animate-count-glow {
-    animation: count-glow 900ms ease-out both;
-  }
-  .aurora-blob {
-    animation: float-slow 22s ease-in-out infinite;
-  }
-  .aurora-blob:nth-child(2) {
-    animation-name: float-slower;
-    animation-duration: 28s;
-  }
-  .aurora-blob:nth-child(3) {
-    animation-duration: 34s;
-  }
-
-  .btn-shine::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      100deg,
-      transparent 20%,
-      color-mix(in oklab, white 55%, transparent) 50%,
-      transparent 80%
-    );
-    transform: translateX(-130%) skewX(-15deg);
-    pointer-events: none;
-  }
-  .btn-shine:hover::after {
-    animation: shine-sweep 900ms ease;
+  .animate-stamp {
+    animation: stamp-in 380ms cubic-bezier(0.2, 1.2, 0.4, 1) 500ms both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }

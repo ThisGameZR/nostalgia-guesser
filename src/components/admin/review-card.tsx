@@ -97,7 +97,7 @@ export function ReviewCard({ submission }: { submission: Submission }) {
           </dl>
 
           {submission.notes && (
-            <p className="rounded-lg bg-raised px-3 py-2 text-xs text-muted">
+            <p className="rounded-md bg-raised px-3 py-2 text-xs text-muted">
               Submitter note: {submission.notes}
             </p>
           )}
@@ -108,7 +108,7 @@ export function ReviewCard({ submission }: { submission: Submission }) {
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder="Review notes, required to reject"
-                className="w-full rounded-xl border border-line bg-ink px-4 py-2 text-sm outline-none transition focus:border-brand"
+                className="w-full rounded-md border border-line bg-ink px-4 py-2 text-sm outline-none transition focus:border-amber"
               />
               <div className="flex gap-2">
                 <Button onClick={() => review("approve")} disabled={busy}>
