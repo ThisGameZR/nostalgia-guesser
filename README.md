@@ -2,7 +2,7 @@
 
 A GeoGuessr-style game for nostalgia. You see a photo of an everyday object and guess the year it was made by dragging a year-range slider. A narrower range scores more but risks missing the answer. There is a free daily puzzle, plus Arcade, Survival and head-to-head Duel modes, with stats and leaderboards behind a Pro subscription.
 
-The product is a vehicle for the platform work: a Go API and a Next.js frontend, packaged as containers, shipped to a single-node K3s cluster with GitHub Actions, secrets from Vault, and Prometheus and Grafana for metrics. The infrastructure is defined in Terraform and plain Kubernetes manifests.
+The product is a vehicle for the platform work: a Go API and a Next.js frontend, packaged as containers, shipped to a single-node K3s cluster with GitHub Actions, secrets from Vault, and Prometheus and Grafana for metrics. Terraform builds the server, Kustomize overlays describe the cluster, and Argo CD can sync them as an alternative to the kubectl deploy job. [docs/architecture.md](docs/architecture.md) explains the decisions.
 
 ## Screenshots
 
