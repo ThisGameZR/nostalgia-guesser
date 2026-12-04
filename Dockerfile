@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # npm ci refuses a lockfile whose optional platform-specific deps (sharp's
@@ -7,7 +7,7 @@ COPY package.json package-lock.json ./
 # lockfile here was generated on Windows, so this build runs on Alpine/musl.
 RUN npm install --no-audit --no-fund
 
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -20,7 +20,7 @@ ARG NEXT_PUBLIC_AD_PROVIDER
 ARG NEXT_PUBLIC_PLAUSIBLE_DOMAIN
 RUN npm run build
 
-FROM node:24-alpine AS runtime
+FROM node:25-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 # Fixed numeric IDs: the pod securityContext (runAsUser: 10001) must match.
