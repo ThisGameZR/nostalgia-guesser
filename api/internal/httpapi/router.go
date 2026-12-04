@@ -5,6 +5,7 @@ package httpapi
 
 import (
 	"net/http"
+	"sync/atomic"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
@@ -27,6 +28,8 @@ type Services struct {
 	Admin   *admin.Service
 	Jobs    *jobs.Handlers
 	Pool    *pgxpool.Pool
+	// Draining flips to true on SIGTERM so /readyz fails before shutdown.
+	Draining *atomic.Bool
 }
 
 func NewRouter(svc Services, appURL string) *chi.Mux {
@@ -40,6 +43,7 @@ func NewRouter(svc Services, appURL string) *chi.Mux {
 		MaxAge:           300,
 	}))
 
+	r.Use(AccessLog)
 	r.Use(metrics.Middleware(func(req *http.Request) string {
 		ctx := chi.RouteContext(req.Context())
 		if ctx == nil {
@@ -55,13 +59,7 @@ func NewRouter(svc Services, appURL string) *chi.Mux {
 	r.Use(svc.Auth.Middleware)
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
-	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
-		if err := svc.Pool.Ping(r.Context()); err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-	})
+	r.Get("/readyz", ReadyHandler(svc.Pool, svc.Draining))
 	r.Handle("/metrics", metrics.Handler())
 
 	svc.Auth.RegisterRoutes(r)

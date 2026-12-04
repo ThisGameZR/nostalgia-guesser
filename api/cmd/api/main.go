@@ -7,9 +7,11 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -29,6 +31,9 @@ import (
 	"nostalgiaguesser/api/internal/storage"
 )
 
+// drainDelay covers endpoint propagation (kube-proxy/Traefik) after readiness fails.
+const drainDelay = 5 * time.Second
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("fatal", "err", err)
@@ -37,6 +42,8 @@ func main() {
 }
 
 func run() error {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+
 	// Mirrors Next.js's own precedence; ignored in prod where these come
 	// from the environment (K8s ConfigMap/Secret) and no .env* file exists.
 	_ = godotenv.Load(".env.local", ".env")
@@ -66,16 +73,23 @@ func run() error {
 	adminService := admin.NewService(pool, storageClient)
 	jobsHandlers := jobs.New(gameService, duelService, cfg.InternalJobSecret)
 
+	var draining atomic.Bool
 	router := httpapi.NewRouter(httpapi.Services{
 		Auth: authService, Game: gameService, Duel: duelService,
-		Billing: billingService, Admin: adminService, Jobs: jobsHandlers, Pool: pool,
+		Billing: billingService, Admin: adminService, Jobs: jobsHandlers, Pool: pool, Draining: &draining,
 	}, cfg.AppURL)
 
+	baseCtx, cancelBase := context.WithCancel(context.Background())
+	defer cancelBase()
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
+		// Request contexts hang off baseCtx so shutdown can end long-lived
+		// SSE streams (duel events); Shutdown alone waits on them forever.
+		BaseContext: func(net.Listener) context.Context { return baseCtx },
 	}
+	server.RegisterOnShutdown(cancelBase)
 
 	errCh := make(chan error, 1)
 	go func() {
@@ -90,6 +104,12 @@ func run() error {
 	case err := <-errCh:
 		return err
 	}
+
+	// Fail readiness first and give the endpoint controller time to pull this
+	// pod out of the Service before the listener closes.
+	slog.Info("shutting down", "drain", drainDelay.String())
+	draining.Store(true)
+	time.Sleep(drainDelay)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
