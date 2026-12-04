@@ -2,23 +2,54 @@
 
 Targets a single-node K3s cluster (Traefik ingress ships built in — no separate controller to install).
 
-## Apply order
+## Layout
 
-```bash
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/configmap.yaml
-# secrets: see "Secrets (Vault + External Secrets Operator)" below
-kubectl apply -f k8s/api-deployment.yaml
-kubectl apply -f k8s/web-deployment.yaml
-kubectl apply -f k8s/ingress.yaml
-kubectl apply -f k8s/cronjob-puzzles.yaml
-kubectl apply -f k8s/cronjob-duel-sweep.yaml
-kubectl apply -f k8s/observability/
+```
+k8s/
+  base/            app manifests: Deployments, Services, HPA, PDB, Ingress, CronJobs, NetworkPolicies
+  observability/   Prometheus, Grafana, SLO rules and alerts, dashboard JSON
+  external-secrets/ Vault-backed Secret sync (ClusterSecretStore, ExternalSecret)
+  overlays/prod/   base + all of the above + cert-manager issuers + TLS on the Ingress
+  overlays/local/  base + observability over HTTP, for a throwaway cluster
+  argocd/          Argo CD Application for the prod overlay
 ```
 
-Before applying, replace `ghcr.io/OWNER/REPO` in `api-deployment.yaml` / `web-deployment.yaml`
-with your actual GHCR path, and the `example.com` hosts in `ingress.yaml`/`configmap.yaml`
-with your real domain.
+`docs/architecture.md` explains the decisions; `docs/runbooks/` has a page per alert.
+
+## Deploy
+
+Before the first apply, replace `nostalgiaguesser.example.com` (in `base/ingress.yaml`,
+`base/configmap.yaml`, `overlays/prod/ingress-tls.yaml` and `overlays/prod/cert-manager.yaml`)
+with your domain, and set the Let's Encrypt `email` in `overlays/prod/cert-manager.yaml`.
+
+Install the prerequisites once. The prod overlay needs their CRDs, so these come first:
+
+```bash
+helm repo add jetstack https://charts.jetstack.io
+helm install cert-manager jetstack/cert-manager -n cert-manager --create-namespace --set crds.enabled=true
+kubectl create namespace nostalgiaguesser
+# Vault and External Secrets: see "Secrets" below
+```
+
+Then:
+
+```bash
+kubectl apply -k k8s/overlays/prod
+```
+
+Test with the staging issuer first: set `issuerRef.name` to `letsencrypt-staging` in
+`overlays/prod/cert-manager.yaml`, confirm `kubectl -n nostalgiaguesser get certificate`
+reports `Ready`, then switch back to `letsencrypt-prod`.
+
+For a throwaway cluster without cert-manager or Vault, use `k8s/overlays/local` and create
+the Secret by hand from `secret.example.yaml`.
+
+### GitOps with Argo CD (alternative)
+
+Install Argo CD, then `kubectl apply -f k8s/argocd/application.yaml`. It syncs
+`overlays/prod` automatically. Release by committing a new `newTag` under `images:` in
+`overlays/prod/kustomization.yaml`. Do not also enable the `kubectl` deploy job
+(`DEPLOY_ENABLED`): the two would fight.
 
 ## Secrets (Vault + External Secrets Operator)
 
@@ -66,8 +97,8 @@ EOF
     policies=nostalgiaguesser-read ttl=1h
 '
 
-kubectl apply -f k8s/external-secrets/cluster-secret-store.yaml
-kubectl apply -f k8s/external-secrets/external-secret.yaml
+# cluster-secret-store.yaml and external-secret.yaml are part of overlays/prod,
+# so `kubectl apply -k k8s/overlays/prod` creates them.
 ```
 
 Populate the actual values through Vault's UI — kept **off the public Ingress on purpose**
@@ -90,16 +121,18 @@ solo-operator project; worth knowing before it surprises you.
 
 ## CI/CD
 
-`.github/workflows/deploy.yml` builds and pushes both images to GHCR on every push to `main`,
-then (only once the `DEPLOY_ENABLED` repo variable is `true` and a `KUBE_CONFIG` secret —
-base64-encoded kubeconfig for the cluster — is set) applies these manifests and rolls the
-image tag forward.
+`.github/workflows/deploy.yml` builds and pushes both images to GHCR on every push to `main`
+(with a layer cache) and signs them with cosign using GitHub's OIDC identity. Then, only once
+the `DEPLOY_ENABLED` repo variable is `true` and a `KUBE_CONFIG` secret (base64-encoded
+kubeconfig for the cluster) is set, it runs `kubectl apply -k k8s/overlays/prod` and rolls the
+image tag forward. `ci.yml` validates everything in this directory on every pull request.
 
-## Validating manifests without a live cluster
+## Validating without a live cluster
 
-```bash
-docker run --rm -v "$(pwd)/k8s:/k8s" ghcr.io/yannh/kubeconform:latest -summary -ignore-missing-schemas /k8s
-```
+`k8s/validate.sh` renders every overlay, checks the output with kubeconform (including the
+cert-manager, External Secrets and Argo CD CRDs), and runs `promtool check rules` plus the
+alert unit tests. It needs `kubectl`, `kubeconform` and `promtool` on your PATH, and CI
+runs the same script.
 
 ## Notes
 
@@ -109,10 +142,14 @@ docker run --rm -v "$(pwd)/k8s:/k8s" ghcr.io/yannh/kubeconform:latest -summary -
   actually keeps duels correct, so this is a latency-only tradeoff, not a correctness one —
   scaling `api` past 1 replica just needs that hub moved to a shared broker (Redis pub/sub)
   first.
-- `web` is stateless and scales freely (`replicas: 2` here, raise as needed).
-- TLS isn't wired up in `ingress.yaml` by default — see the comments in that file for the
-  cert-manager path, or terminate TLS at a load balancer in front of the cluster instead
-  (see `infra/terraform`).
+- `web` is stateless and an HPA keeps it between 2 and 4 replicas (75% CPU).
+- TLS comes from cert-manager in the prod overlay; the HTTP to HTTPS redirect is set up at the
+  Traefik entrypoint by cloud-init (`infra/terraform/cloud-init.yaml`).
+- Every pod runs non-root with a read-only root filesystem, dropped capabilities and the
+  default seccomp profile, and the namespace is default-deny (`base/networkpolicies.yaml`,
+  plus a policy file each in `observability/` and `external-secrets/`).
+- Prometheus and Grafana are reachable only with `kubectl port-forward`. Alerts are visible in
+  Prometheus; there is no Alertmanager yet (docs/architecture.md, ADR 6).
 - Resource budget: `web`(×2) + `api` + Prometheus + Grafana + Vault + ESO is 7 pods on one
   `s-2vcpu-4gb` droplet. Every request/limit above is deliberately small (mirrors the
   Prometheus/Grafana sizing in `k8s/observability/`) to fit; if pods start getting evicted,

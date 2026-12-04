@@ -77,9 +77,10 @@ Notes on the design:
 | `api/` | Go REST API (chi, pgx, Stripe, Prometheus client). Packages under `api/internal/`: `authsvc`, `game`, `duel`, `billing`, `admin`, `jobs`, `metrics`, `storage`, `email` |
 | `supabase/` | Migrations, local config and a SQL game-flow test |
 | `scripts/` | Node tooling: Wikimedia content ingestion, puzzle generation, admin sync, dev session minter |
-| `k8s/` | Manifests: namespace, config, API and web deployments, ingress, CronJobs, `observability/`, `vault/`, `external-secrets/` |
+| `k8s/` | Kustomize `base/` and `overlays/` (prod, local), `observability/` (Prometheus, Grafana, SLO rules), `external-secrets/`, `vault/`, `argocd/` |
 | `infra/terraform/` | DigitalOcean VPC, droplet with K3s via cloud-init, firewall and DNS records |
-| `.github/workflows/` | `ci.yml` and `deploy.yml` |
+| `.github/` | `ci.yml`, `deploy.yml` and Dependabot config |
+| `docs/` | `architecture.md` (diagram and ADRs) and `runbooks/` |
 | `Dockerfile`, `api/Dockerfile` | Web and API images |
 | `docker-compose.yml` | Run the two containers locally |
 
@@ -110,35 +111,39 @@ npm run api:test                                      # Go unit tests
 npm run test:db                                       # SQL game-flow test against local Postgres
 ```
 
-CI (`ci.yml`) runs `go build`, `go vet` and `go test` for the API, and lint, typecheck and build for the web app, on pull requests and pushes to `main`.
+CI (`ci.yml`) runs on pull requests and pushes to `main`: Go build, vet, test and `govulncheck` for the API; lint, typecheck and build for the web app; plus the platform checks listed under Deploy.
 
 ## Deploy
 
-1. **Infrastructure.** `infra/terraform/` creates the VPC, a droplet that installs K3s through cloud-init, a firewall and DNS records for the app and API hosts. It needs your own DigitalOcean token (see `infra/terraform/terraform.tfvars.example` and the README in that directory). The Terraform has not been applied.
-2. **Manifests.** Replace `ghcr.io/OWNER/REPO` in the two deployments and the `example.com` hosts in `k8s/ingress.yaml` and `k8s/configmap.yaml`, then apply in order:
+1. **Infrastructure.** `infra/terraform/` creates the VPC, a droplet that installs a pinned K3s through cloud-init, a firewall and DNS records for the app and API hosts. SSH and the K3s API are open only to the CIDRs you pass in `admin_cidrs`. It needs your own DigitalOcean token (see `infra/terraform/terraform.tfvars.example` and the README in that directory). The Terraform has been validated but not applied.
+2. **Manifests.** `k8s/` is a Kustomize tree: `base/` plus a `prod` overlay (TLS from cert-manager, Vault with External Secrets, observability) and a `local` overlay for a throwaway cluster. After installing cert-manager, Vault and External Secrets once (`k8s/README.md`):
 
    ```bash
-   kubectl apply -f k8s/namespace.yaml -f k8s/configmap.yaml
-   # secrets: Vault and External Secrets Operator, see k8s/README.md
-   kubectl apply -f k8s/api-deployment.yaml -f k8s/web-deployment.yaml -f k8s/ingress.yaml
-   kubectl apply -f k8s/cronjob-puzzles.yaml -f k8s/cronjob-duel-sweep.yaml
-   kubectl apply -f k8s/observability/
+   kubectl apply -k k8s/overlays/prod
    ```
 
-   `k8s/README.md` covers the Vault install, the one-time init and unseal, and the Kubernetes auth role External Secrets uses. `k8s/secret.example.yaml` is a manual fallback if you skip Vault.
-3. **CI/CD.** On every push to `main`, `deploy.yml` builds the API and web images and pushes them to GHCR, tagged with the commit SHA and `latest`. The rollout job runs only when the `DEPLOY_ENABLED` repository variable is `true` and a base64 `KUBE_CONFIG` secret exists.
+   `k8s/README.md` covers the prerequisites, the Vault init and unseal, and the Kubernetes auth role External Secrets uses. `k8s/secret.example.yaml` is a manual fallback if you skip Vault.
+3. **CI/CD.** On every push to `main`, `deploy.yml` builds the API and web images with a layer cache, pushes them to GHCR tagged with the commit SHA and `latest`, and signs them with cosign (keyless). The rollout job runs only when the `DEPLOY_ENABLED` repository variable is `true` and a base64 `KUBE_CONFIG` secret exists.
+4. **GitOps option.** `k8s/argocd/application.yaml` is an Argo CD Application that syncs the prod overlay with prune and self-heal. Use it instead of the rollout job, not alongside it.
 
 The two CronJobs call internal API endpoints from inside the cluster with a shared bearer secret (`INTERNAL_JOB_SECRET`): the daily puzzle build at 00:15 and a duel timeout sweep every minute.
 
-Without a cluster, you can validate the manifests with kubeconform:
+`ci.yml` also validates the platform code on every pull request:
 
-```bash
-docker run --rm -v "$(pwd)/k8s:/k8s" ghcr.io/yannh/kubeconform:latest -summary -ignore-missing-schemas /k8s
-```
+| Job | What it checks |
+|---|---|
+| Go API | `go build`, `go vet`, `go test`, `govulncheck` |
+| Kubernetes manifests | `k8s/validate.sh`: Kustomize render of each overlay, kubeconform (strict, with CRD schemas), `promtool` rule checks and alert unit tests |
+| Terraform | `fmt -check`, `validate`, `tflint` |
+| Scan api / web image | Image build with cache, Trivy scan with SARIF uploaded to the Security tab (reports HIGH and CRITICAL, does not block) |
+
+To run the manifest checks locally, install `kubectl`, `kubeconform` and `promtool`, then run `k8s/validate.sh`. Dependabot is configured for Go modules, npm, GitHub Actions, Dockerfiles and Terraform.
+
+Design decisions and trade-offs are written up as short ADRs in [`docs/architecture.md`](docs/architecture.md).
 
 ## Observability
 
-The API exposes Prometheus metrics at `/metrics`:
+The API exposes Prometheus metrics at `/metrics` and writes JSON logs, one access-log line per request (probe and scrape paths excluded):
 
 | Metric | What it tracks |
 |---|---|
@@ -148,13 +153,16 @@ The API exposes Prometheus metrics at `/metrics`:
 | `ng_guesses_submitted_total` | Guesses, by outcome |
 | `ng_duels_joined_total` | Duels joined |
 
-`k8s/observability/` holds a Prometheus deployment that scrapes the API every 15 seconds, a Grafana deployment with the Prometheus data source provisioned, and a dashboard (`dashboard.json`) with request rate, p95 latency, 5xx rate, sessions started, guesses and duels joined.
+`k8s/observability/` holds a Prometheus deployment that scrapes the API every 15 seconds, a Grafana deployment with the Prometheus data source provisioned, and a dashboard kept as JSON in `dashboards/` with request rate, p95 latency, 5xx rate, SLO burn rates, sessions started, guesses and duels joined.
+
+Two SLOs are defined as recording rules: 99.5% of requests are not 5xx, and 99% finish under 500 ms. Alerts use multi-window burn rates (page at 14.4x over 1 hour, ticket at 6x over 6 hours), plus an API-down alert. The rules are unit-tested with `promtool test rules` (`k8s/observability/rules/tests.yaml`), and each alert has a runbook in `docs/runbooks/`. There is no Alertmanager yet, so alerts show in the Prometheus UI and nothing sends a notification.
 
 ## Security notes
 
-- **Images:** the API is a static Go binary (`CGO_ENABLED=0`) built in a multi-stage Dockerfile and run from `gcr.io/distroless/static-debian12:nonroot` as the `nonroot` user. The web image runs as a dedicated non-root `nextjs` user.
-- **Probes and limits:** the API has readiness (`/readyz`) and liveness (`/healthz`) probes, and its pods have CPU and memory requests and limits, sized to fit one 2 vCPU / 4 GB node.
+- **Images:** the API is a static Go binary (`CGO_ENABLED=0`) built in a multi-stage Dockerfile and run from `gcr.io/distroless/static-debian12:nonroot`. The web image runs as a dedicated non-root `nextjs` user with a fixed UID. Release images are signed with cosign and scanned with Trivy in CI.
+- **Pods:** non-root, read-only root filesystem, all capabilities dropped, default seccomp profile, no service account token, and CPU and memory requests and limits sized for one 2 vCPU / 4 GB node. The API has readiness (`/readyz`, which also fails while draining on SIGTERM) and liveness (`/healthz`) probes.
+- **Network:** the namespace is default-deny for ingress and egress, with an allow-list per flow. The API can reach only public addresses on the ports Supabase, Stripe and SMTP use. The Terraform firewall opens only 80 and 443 to the world.
 - **Secrets:** pods read one Secret through `envFrom`. Vault is the source of truth and External Secrets Operator syncs it using Vault's Kubernetes auth, so no static Vault credential sits in the cluster. Real secret manifests, `.env*` files (except the `.example` templates) and Terraform state and variable files are gitignored.
 - **Admin tools off the public ingress:** the ingress exposes only the web and API hosts. Grafana, Prometheus and the Vault UI are reached with `kubectl port-forward`.
 - **Internal jobs:** `/internal/jobs/*` requires the shared bearer secret.
-- **Known gaps:** TLS is not enabled in `ingress.yaml` by default (the file documents the cert-manager path). The Terraform firewall leaves SSH and the K3s API port (6443) open to the internet, with a comment to restrict them to your own IPs. Vault has no auto-unseal, so a pod restart needs a manual unseal.
+- **Known gaps:** the platform is validated by tooling but has not run on a live cluster, so the NetworkPolicies (especially for Vault and External Secrets) and the certificate flow are untested end to end. Vault has no auto-unseal, so a pod restart needs a manual unseal. Prometheus keeps its data on an `emptyDir`.
