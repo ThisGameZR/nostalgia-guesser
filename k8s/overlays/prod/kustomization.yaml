@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Single-droplet K3s production. Prerequisites installed out of band (Helm,
+# see k8s/README.md): cert-manager, Vault, External Secrets Operator.
+resources:
+  - ../../base
+  - ../../observability
+  - ../../external-secrets
+  - cert-manager.yaml
+patches:
+  - path: ingress-tls.yaml
+# The deploy workflow pins these to the commit SHA (kubectl set image); with
+# ArgoCD, bump newTag here in a commit instead (docs/architecture.md, ADR 2).
+images:
+  - name: ghcr.io/OWNER/REPO/api
+    newName: ghcr.io/thisgamezr/nostalgia-guesser/api
+    newTag: latest
+  - name: ghcr.io/OWNER/REPO/web
+    newName: ghcr.io/thisgamezr/nostalgia-guesser/web
+    newTag: latest

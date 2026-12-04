@@ -23,7 +23,8 @@ RUN npm run build
 FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
+# Fixed numeric IDs: the pod securityContext (runAsUser: 10001) must match.
+RUN addgroup -S -g 10001 nodejs && adduser -S -u 10001 -G nodejs nextjs
 
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static

@@ -1,0 +1,45 @@
+# Requires cert-manager to be installed first (see k8s/README.md). HTTP-01
+# challenges are solved through the built-in Traefik, so port 80 must be open
+# on the droplet firewall (it is, in infra/terraform/droplet.tf).
+#
+# Start with letsencrypt-staging while testing: the production issuer
+# rate-limits failed orders. Switch issuerRef below once staging issues.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: admin@example.com
+    privateKeySecretRef: { name: letsencrypt-staging-account-key }
+    solvers:
+      - http01:
+          ingress: { ingressClassName: traefik }
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: admin@example.com
+    privateKeySecretRef: { name: letsencrypt-prod-account-key }
+    solvers:
+      - http01:
+          ingress: { ingressClassName: traefik }
+---
+# One certificate covering both hosts; the Ingress references its Secret.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nostalgiaguesser
+  namespace: nostalgiaguesser
+spec:
+  secretName: nostalgiaguesser-tls
+  issuerRef: { name: letsencrypt-prod, kind: ClusterIssuer }
+  dnsNames:
+    - nostalgiaguesser.example.com
+    - api.nostalgiaguesser.example.com
+  privateKey: { rotationPolicy: Always }

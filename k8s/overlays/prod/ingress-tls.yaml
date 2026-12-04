@@ -1,0 +1,11 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nostalgiaguesser
+  namespace: nostalgiaguesser
+spec:
+  tls:
+    - secretName: nostalgiaguesser-tls
+      hosts:
+        - nostalgiaguesser.example.com
+        - api.nostalgiaguesser.example.com

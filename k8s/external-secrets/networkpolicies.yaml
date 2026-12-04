@@ -1,0 +1,47 @@
+# Allow-lists for the Helm-installed Vault and External Secrets pods, which
+# the namespace-wide default deny (k8s/base/networkpolicies.yaml) would
+# otherwise cut off. Label selectors follow the upstream charts with the
+# release names used in k8s/README.md (vault, external-secrets). Not yet
+# exercised against a live cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vault
+  namespace: nostalgiaguesser
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: vault }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/instance: external-secrets }
+      ports:
+        - { protocol: TCP, port: 8200 }
+  egress:
+    # Kubernetes auth calls TokenReview on the API server (6443 on K3s).
+    - ports:
+        - { protocol: TCP, port: 6443 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: external-secrets
+  namespace: nostalgiaguesser
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/instance: external-secrets }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # The API server calls the validating webhook on 10250; the source is the
+    # node, so it cannot be narrowed to a pod selector.
+    - ports:
+        - { protocol: TCP, port: 10250 }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: vault }
+      ports:
+        - { protocol: TCP, port: 8200 }
+    - ports:
+        - { protocol: TCP, port: 6443 }

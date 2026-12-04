@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: nostalgiaguesser
+labels:
+  - pairs: { app.kubernetes.io/part-of: nostalgiaguesser }
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - api-deployment.yaml
+  - web-deployment.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - ingress.yaml
+  - cronjob-puzzles.yaml
+  - cronjob-duel-sweep.yaml
+  - networkpolicies.yaml

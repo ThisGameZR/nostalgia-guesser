@@ -1,0 +1,12 @@
+# web always has at least 2 replicas, so a node drain can evict them one at a
+# time. api has no PDB on purpose: with a single replica, minAvailable: 1
+# would make `kubectl drain` hang forever on a one-node cluster (ADR 5).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+  namespace: nostalgiaguesser
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: web }

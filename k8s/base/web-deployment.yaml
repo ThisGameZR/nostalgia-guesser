@@ -5,18 +5,24 @@ metadata:
   namespace: nostalgiaguesser
   labels: { app: web }
 spec:
-  replicas: 2
+  # replicas are owned by the HorizontalPodAutoscaler (hpa.yaml)
   selector:
     matchLabels: { app: web }
   template:
     metadata:
       labels: { app: web }
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001 # matches the nextjs user in the Dockerfile
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: web
           image: ghcr.io/OWNER/REPO/web:latest
           ports:
-            - containerPort: 3000
+            - { name: http, containerPort: 3000 }
           env:
             - name: AUTH_JWT_SECRET
               valueFrom:
@@ -26,17 +32,29 @@ spec:
             # than the public NEXT_PUBLIC_API_URL the browser uses.
             - name: API_INTERNAL_URL
               value: http://api:8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          # With a read-only root, Next needs somewhere to write the image
+          # optimiser cache and temp files.
+          volumeMounts:
+            - { name: next-cache, mountPath: /app/.next/cache }
+            - { name: tmp, mountPath: /tmp }
           resources:
-            requests: { cpu: 25m, memory: 64Mi }
+            requests: { cpu: 50m, memory: 64Mi }
             limits: { cpu: 250m, memory: 256Mi }
           readinessProbe:
-            httpGet: { path: /privacy, port: 3000 }
+            httpGet: { path: /privacy, port: http }
             initialDelaySeconds: 3
             periodSeconds: 10
           livenessProbe:
-            httpGet: { path: /privacy, port: 3000 }
+            httpGet: { path: /privacy, port: http }
             initialDelaySeconds: 5
             periodSeconds: 15
+      volumes:
+        - { name: next-cache, emptyDir: { sizeLimit: 256Mi } }
+        - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
 ---
 apiVersion: v1
 kind: Service
@@ -47,4 +65,4 @@ spec:
   selector: { app: web }
   ports:
     - port: 3000
-      targetPort: 3000
+      targetPort: http

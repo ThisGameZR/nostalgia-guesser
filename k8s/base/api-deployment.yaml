@@ -17,23 +17,35 @@ spec:
     metadata:
       labels: { app: api }
     spec:
+      automountServiceAccountToken: false
+      # Must exceed the API's drain delay (5s) plus its shutdown timeout (10s).
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532 # distroless "nonroot"
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: api
           image: ghcr.io/OWNER/REPO/api:latest
           ports:
-            - containerPort: 8080
+            - { name: http, containerPort: 8080 }
           envFrom:
             - configMapRef: { name: nostalgiaguesser-config }
             - secretRef: { name: nostalgiaguesser-secrets }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
           resources:
             requests: { cpu: 25m, memory: 32Mi }
             limits: { cpu: 250m, memory: 128Mi }
           readinessProbe:
-            httpGet: { path: /readyz, port: 8080 }
+            httpGet: { path: /readyz, port: http }
             initialDelaySeconds: 3
-            periodSeconds: 10
+            periodSeconds: 5
           livenessProbe:
-            httpGet: { path: /healthz, port: 8080 }
+            httpGet: { path: /healthz, port: http }
             initialDelaySeconds: 5
             periodSeconds: 15
 ---
@@ -46,4 +58,4 @@ spec:
   selector: { app: api }
   ports:
     - port: 8080
-      targetPort: 8080
+      targetPort: http

@@ -1,0 +1,34 @@
+# GitOps alternative to the kubectl path in .github/workflows/deploy.yml.
+# Install Argo CD, then: kubectl apply -f k8s/argocd/application.yaml
+# Pick one deployment path, not both: they would fight over the Deployments.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nostalgiaguesser
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ThisGameZR/nostalgia-guesser.git
+    targetRevision: main
+    path: k8s/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nostalgiaguesser
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      - ServerSideApply=true
+    retry:
+      limit: 3
+      backoff: { duration: 10s, factor: 2, maxDuration: 2m }
+  ignoreDifferences:
+    # The HPA owns web's replica count.
+    - group: apps
+      kind: Deployment
+      name: web
+      jsonPointers: [/spec/replicas]

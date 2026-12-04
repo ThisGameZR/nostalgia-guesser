@@ -4,22 +4,15 @@
 # (src/lib/api/client.ts, api/internal/authsvc/cookies.go) relies on both
 # living under the same registrable domain but as distinct origins.
 #
-# TLS: if you install cert-manager separately, uncomment the annotation and
-# add a ClusterIssuer; otherwise terminate TLS at a load balancer in front
-# of this (see infra/terraform) or drop the tls: block for HTTP-only while
-# testing.
+# The base serves plain HTTP. TLS is added by overlays/prod (cert-manager
+# Certificate + a tls: block patched in here).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: nostalgiaguesser
   namespace: nostalgiaguesser
-  annotations:
-    # cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   ingressClassName: traefik
-  # tls:
-  #   - hosts: ["nostalgiaguesser.example.com", "api.nostalgiaguesser.example.com"]
-  #     secretName: nostalgiaguesser-tls
   rules:
     - host: nostalgiaguesser.example.com
       http:
