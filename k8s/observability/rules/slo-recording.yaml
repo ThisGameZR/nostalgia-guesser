@@ -1,0 +1,55 @@
+# SLIs for the API, as recording rules. Written as a plain Prometheus rule file
+# (the same groups: block a PrometheusRule CR wraps), so the single Prometheus
+# Deployment loads it directly and promtool can unit-test it.
+#
+# Excluded from every SLI:
+#   - /healthz, /readyz, /metrics: probe and scrape traffic, not user requests.
+#   - /duels/{id}/events: a long-lived SSE stream, its "latency" is the
+#     connection lifetime.
+#
+# SLOs (30 days): availability 99.5% (non-5xx), latency 99% of requests < 500ms.
+# 500ms is a histogram bucket boundary (prometheus.DefBuckets), so the latency
+# SLI is exact, not interpolated.
+groups:
+  - name: ng-api-sli
+    rules:
+      - record: ng:http_requests:rate5m
+        expr: sum(rate(ng_http_requests_total{route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[5m]))
+      - record: ng:http_requests:rate1h
+        expr: sum(rate(ng_http_requests_total{route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[1h]))
+
+      # Availability: fraction of requests answered with a 5xx.
+      - record: ng:http_error_ratio:rate5m
+        expr: |
+          sum(rate(ng_http_requests_total{status=~"5..", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[5m]))
+          / sum(rate(ng_http_requests_total{route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[5m]))
+      - record: ng:http_error_ratio:rate30m
+        expr: |
+          sum(rate(ng_http_requests_total{status=~"5..", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[30m]))
+          / sum(rate(ng_http_requests_total{route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[30m]))
+      - record: ng:http_error_ratio:rate1h
+        expr: |
+          sum(rate(ng_http_requests_total{status=~"5..", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[1h]))
+          / sum(rate(ng_http_requests_total{route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[1h]))
+      - record: ng:http_error_ratio:rate6h
+        expr: |
+          sum(rate(ng_http_requests_total{status=~"5..", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[6h]))
+          / sum(rate(ng_http_requests_total{route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[6h]))
+
+      # Latency: fraction of requests slower than 500ms.
+      - record: ng:http_slow_ratio:rate5m
+        expr: |
+          1 - sum(rate(ng_http_request_duration_seconds_bucket{le="0.5", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[5m]))
+          / sum(rate(ng_http_request_duration_seconds_bucket{le="+Inf", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[5m]))
+      - record: ng:http_slow_ratio:rate30m
+        expr: |
+          1 - sum(rate(ng_http_request_duration_seconds_bucket{le="0.5", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[30m]))
+          / sum(rate(ng_http_request_duration_seconds_bucket{le="+Inf", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[30m]))
+      - record: ng:http_slow_ratio:rate1h
+        expr: |
+          1 - sum(rate(ng_http_request_duration_seconds_bucket{le="0.5", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[1h]))
+          / sum(rate(ng_http_request_duration_seconds_bucket{le="+Inf", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[1h]))
+      - record: ng:http_slow_ratio:rate6h
+        expr: |
+          1 - sum(rate(ng_http_request_duration_seconds_bucket{le="0.5", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[6h]))
+          / sum(rate(ng_http_request_duration_seconds_bucket{le="+Inf", route!~"/healthz|/readyz|/metrics|/duels/{id}/events"}[6h]))

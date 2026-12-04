@@ -21,90 +21,6 @@ data:
         options:
           path: /var/lib/grafana/dashboards
 ---
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: grafana-dashboards
-  namespace: nostalgiaguesser
-data:
-  nostalgiaguesser-api.json: |
-    {
-      "title": "NostalgiaGuesser API",
-      "uid": "nostalgiaguesser-api",
-      "schemaVersion": 39,
-      "refresh": "30s",
-      "time": { "from": "now-6h", "to": "now" },
-      "panels": [
-        {
-          "id": 1,
-          "title": "Request rate",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-          "targets": [
-            {
-              "expr": "sum(rate(ng_http_requests_total[5m])) by (route)",
-              "legendFormat": "{{route}}"
-            }
-          ]
-        },
-        {
-          "id": 2,
-          "title": "p95 latency",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-          "targets": [
-            {
-              "expr": "histogram_quantile(0.95, sum(rate(ng_http_request_duration_seconds_bucket[5m])) by (le, route))",
-              "legendFormat": "{{route}}"
-            }
-          ]
-        },
-        {
-          "id": 3,
-          "title": "5xx error rate",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-          "targets": [
-            {
-              "expr": "sum(rate(ng_http_requests_total{status=~\"5..\"}[5m])) by (route)",
-              "legendFormat": "{{route}}"
-            }
-          ]
-        },
-        {
-          "id": 4,
-          "title": "Sessions started by mode",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-          "targets": [
-            {
-              "expr": "sum(rate(ng_sessions_started_total[5m])) by (mode)",
-              "legendFormat": "{{mode}}"
-            }
-          ]
-        },
-        {
-          "id": 5,
-          "title": "Guesses submitted (hit vs bust)",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
-          "targets": [
-            {
-              "expr": "sum(rate(ng_guesses_submitted_total[5m])) by (outcome)",
-              "legendFormat": "{{outcome}}"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "title": "Duels joined",
-          "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
-          "targets": [{ "expr": "rate(ng_duels_joined_total[5m])" }]
-        }
-      ]
-    }
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -118,12 +34,27 @@ spec:
     metadata:
       labels: { app: grafana }
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 472
+        runAsGroup: 472
+        fsGroup: 472
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: grafana
           image: grafana/grafana:12.2.1
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
           ports:
             - containerPort: 3000
           env:
+            - name: GF_PATHS_DATA
+              value: /var/lib/grafana-data
+            - name: GF_PATHS_PLUGINS
+              value: /var/lib/grafana-data/plugins
             - name: GF_AUTH_ANONYMOUS_ENABLED
               value: "false"
             - name: GF_SECURITY_ADMIN_PASSWORD
@@ -136,6 +67,10 @@ spec:
               mountPath: /etc/grafana/provisioning/dashboards
             - name: dashboards
               mountPath: /var/lib/grafana/dashboards
+            # sqlite db and plugins. Disposable: the datasource and dashboards
+            # are provisioned from ConfigMaps.
+            - name: data
+              mountPath: /var/lib/grafana-data
           resources:
             requests: { cpu: 25m, memory: 64Mi }
             limits: { cpu: 250m, memory: 256Mi }
@@ -146,6 +81,8 @@ spec:
           configMap: { name: grafana-provisioning, items: [{ key: dashboards.yaml, path: dashboards.yaml }] }
         - name: dashboards
           configMap: { name: grafana-dashboards }
+        - name: data
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

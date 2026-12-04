@@ -1,0 +1,78 @@
+# Multi-window, multi-burn-rate alerts (Google SRE Workbook, ch. 5) on the
+# recording rules in slo-recording.yaml.
+#
+#   availability SLO 99.5%  -> error budget 0.005
+#   latency SLO 99% < 500ms -> error budget 0.01
+#
+#   fast burn: 14.4x budget over 1h, confirmed over 5m   (2% of 30d budget in 1h)
+#   slow burn:  6x   budget over 6h, confirmed over 30m  (5% of 30d budget in 6h)
+#
+# The fast-burn rules also require >0.01 req/s over the last hour (about 36
+# requests), so one failed request at 3am on a quiet game cannot page anyone.
+#
+# There is no Alertmanager on this single node yet: alerts show up in the
+# Prometheus UI (Alerts tab) and the Grafana dashboard. See ADR 6.
+groups:
+  - name: ng-api-slo-burn
+    rules:
+      - alert: NGApiAvailabilityFastBurn
+        expr: |
+          ng:http_error_ratio:rate1h > (14.4 * 0.005)
+          and ng:http_error_ratio:rate5m > (14.4 * 0.005)
+          and ng:http_requests:rate1h > 0.01
+        labels: { severity: page, slo: availability }
+        annotations:
+          summary: "API is burning its availability error budget 14x too fast"
+          description: "{{ $value | humanizePercentage }} of requests failed with 5xx over the last 5m."
+          runbook: docs/runbooks/api-availability-burn.md
+
+      - alert: NGApiAvailabilitySlowBurn
+        expr: |
+          ng:http_error_ratio:rate6h > (6 * 0.005)
+          and ng:http_error_ratio:rate30m > (6 * 0.005)
+        labels: { severity: ticket, slo: availability }
+        annotations:
+          summary: "API is steadily burning its availability error budget 6x too fast"
+          description: "{{ $value | humanizePercentage }} of requests failed with 5xx over the last 30m."
+          runbook: docs/runbooks/api-availability-burn.md
+
+      - alert: NGApiLatencyFastBurn
+        expr: |
+          ng:http_slow_ratio:rate1h > (14.4 * 0.01)
+          and ng:http_slow_ratio:rate5m > (14.4 * 0.01)
+          and ng:http_requests:rate1h > 0.01
+        labels: { severity: page, slo: latency }
+        annotations:
+          summary: "API latency SLO (99% under 500ms) is burning 14x too fast"
+          description: "{{ $value | humanizePercentage }} of requests took over 500ms in the last 5m."
+          runbook: docs/runbooks/api-latency-burn.md
+
+      - alert: NGApiLatencySlowBurn
+        expr: |
+          ng:http_slow_ratio:rate6h > (6 * 0.01)
+          and ng:http_slow_ratio:rate30m > (6 * 0.01)
+        labels: { severity: ticket, slo: latency }
+        annotations:
+          summary: "API latency SLO (99% under 500ms) is steadily burning 6x too fast"
+          description: "{{ $value | humanizePercentage }} of requests took over 500ms in the last 30m."
+          runbook: docs/runbooks/api-latency-burn.md
+
+  - name: ng-api-health
+    rules:
+      - alert: NGApiDown
+        expr: up{job="api"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "Prometheus cannot scrape the API"
+          description: "The api target has been down for 2 minutes."
+          runbook: docs/runbooks/api-down.md
+
+      - alert: NGApiMetricsMissing
+        expr: absent(up{job="api"})
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The api scrape target has disappeared"
+          description: "No up{job=\"api\"} series for 5 minutes. The target, Service or scrape config may be gone."
+          runbook: docs/runbooks/api-down.md

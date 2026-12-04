@@ -1,0 +1,103 @@
+# Run with: promtool test rules k8s/observability/rules/tests.yaml
+rule_files:
+  - slo-recording.yaml
+  - alerts.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # 10% of traffic is 5xx for 2 hours: both fast and slow availability alerts fire.
+  - interval: 1m
+    input_series:
+      - series: 'ng_http_requests_total{route="/api/guess",method="POST",status="200"}'
+        values: "0+540x180"
+      - series: 'ng_http_requests_total{route="/api/guess",method="POST",status="500"}'
+        values: "0+60x180"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: NGApiAvailabilityFastBurn
+        exp_alerts:
+          - exp_labels: { severity: page, slo: availability }
+            exp_annotations:
+              summary: "API is burning its availability error budget 14x too fast"
+              description: "10% of requests failed with 5xx over the last 5m."
+              runbook: docs/runbooks/api-availability-burn.md
+      - eval_time: 2h
+        alertname: NGApiAvailabilitySlowBurn
+        exp_alerts:
+          - exp_labels: { severity: ticket, slo: availability }
+            exp_annotations:
+              summary: "API is steadily burning its availability error budget 6x too fast"
+              description: "10% of requests failed with 5xx over the last 30m."
+              runbook: docs/runbooks/api-availability-burn.md
+
+  # 0.2% errors (under the 0.5% budget) must stay quiet, and so must probe routes.
+  - interval: 1m
+    input_series:
+      - series: 'ng_http_requests_total{route="/api/guess",method="POST",status="200"}'
+        values: "0+599x180"
+      - series: 'ng_http_requests_total{route="/api/guess",method="POST",status="500"}'
+        values: "0+1x180"
+      - series: 'ng_http_requests_total{route="/readyz",method="GET",status="503"}'
+        values: "0+600x180"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: NGApiAvailabilityFastBurn
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: NGApiAvailabilitySlowBurn
+        exp_alerts: []
+
+  # Quiet service: a single failed request does not page.
+  - interval: 1m
+    input_series:
+      - series: 'ng_http_requests_total{route="/api/guess",method="POST",status="200"}'
+        values: "0x180"
+      - series: 'ng_http_requests_total{route="/api/guess",method="POST",status="500"}'
+        values: "0x120 1x60"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: NGApiAvailabilityFastBurn
+        exp_alerts: []
+
+  # 30% of requests slower than 500ms for 2 hours.
+  - interval: 1m
+    input_series:
+      - series: 'ng_http_request_duration_seconds_bucket{route="/api/guess",method="POST",le="0.5"}'
+        values: "0+420x180"
+      - series: 'ng_http_request_duration_seconds_bucket{route="/api/guess",method="POST",le="+Inf"}'
+        values: "0+600x180"
+      - series: 'ng_http_requests_total{route="/api/guess",method="POST",status="200"}'
+        values: "0+600x180"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: NGApiLatencyFastBurn
+        exp_alerts:
+          - exp_labels: { severity: page, slo: latency }
+            exp_annotations:
+              summary: "API latency SLO (99% under 500ms) is burning 14x too fast"
+              description: "30% of requests took over 500ms in the last 5m."
+              runbook: docs/runbooks/api-latency-burn.md
+      - eval_time: 2h
+        alertname: NGApiLatencySlowBurn
+        exp_alerts:
+          - exp_labels: { severity: ticket, slo: latency }
+            exp_annotations:
+              summary: "API latency SLO (99% under 500ms) is steadily burning 6x too fast"
+              description: "30% of requests took over 500ms in the last 30m."
+              runbook: docs/runbooks/api-latency-burn.md
+
+  # Scrape target down.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: "1x5 0x10"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: NGApiDown
+        exp_alerts:
+          - exp_labels: { severity: page, job: api }
+            exp_annotations:
+              summary: "Prometheus cannot scrape the API"
+              description: "The api target has been down for 2 minutes."
+              runbook: docs/runbooks/api-down.md
