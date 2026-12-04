@@ -114,7 +114,7 @@ jobs:
       # Reports HIGH/CRITICAL findings that have a fix available. exit-code 0
       # keeps an upstream base-image CVE from blocking unrelated PRs; the
       # findings land in the Security tab instead.
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         # The vulnerability DB is pulled from ghcr.io, which occasionally
         # rate-limits; a missing scan should not fail the build.
         continue-on-error: true
