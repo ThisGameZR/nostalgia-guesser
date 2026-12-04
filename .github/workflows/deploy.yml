@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write # cosign keyless signing (GitHub OIDC)
 
 env:
   REGISTRY: ghcr.io
@@ -34,20 +35,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - uses: sigstore/cosign-installer@v3
+
       - name: Build and push api image
+        id: api
         uses: docker/build-push-action@v6
         with:
           context: ./api
           push: true
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
           tags: |
             ghcr.io/${{ steps.sha.outputs.repo }}/api:${{ steps.sha.outputs.sha }}
             ghcr.io/${{ steps.sha.outputs.repo }}/api:latest
 
       - name: Build and push web image
+        id: web
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
           build-args: |
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
             NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321' }}
@@ -58,6 +67,14 @@ jobs:
             ghcr.io/${{ steps.sha.outputs.repo }}/web:${{ steps.sha.outputs.sha }}
             ghcr.io/${{ steps.sha.outputs.repo }}/web:latest
 
+      # Keyless: the signature is tied to this workflow's OIDC identity and
+      # recorded in the Rekor transparency log. Verify with:
+      #   cosign verify ghcr.io/<repo>/api@<digest> --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp "https://github.com/<repo>/.github/workflows/deploy.yml@.*"
+      - name: Sign images
+        run: |
+          cosign sign --yes ghcr.io/${{ steps.sha.outputs.repo }}/api@${{ steps.api.outputs.digest }}
+          cosign sign --yes ghcr.io/${{ steps.sha.outputs.repo }}/web@${{ steps.web.outputs.digest }}
+
   deploy:
     name: Deploy to K3s
     needs: build-and-push
@@ -65,7 +82,8 @@ jobs:
     # Only runs once a KUBE_CONFIG secret exists for the cluster -- add it
     # under Settings > Secrets once the droplet from infra/terraform is up
     # (see k8s/README.md). Until then this job is a documented no-op so CI
-    # doesn't fail on every push to main.
+    # doesn't fail on every push to main. Using Argo CD instead? Leave it
+    # unset (docs/architecture.md, ADR 2).
     if: ${{ vars.DEPLOY_ENABLED == 'true' }}
     steps:
       - uses: actions/checkout@v4
@@ -79,8 +97,9 @@ jobs:
 
       - name: Apply manifests
         run: |
-          kubectl apply -f k8s/namespace.yaml
-          kubectl apply -f k8s/ -n nostalgiaguesser
+          # Prerequisites (cert-manager, Vault, External Secrets) are
+          # installed once by hand; see k8s/README.md.
+          kubectl apply -k k8s/overlays/prod
           kubectl set image deployment/api api=ghcr.io/${{ needs.build-and-push.outputs.repo }}/api:${{ needs.build-and-push.outputs.sha }} -n nostalgiaguesser
           kubectl set image deployment/web web=ghcr.io/${{ needs.build-and-push.outputs.repo }}/web:${{ needs.build-and-push.outputs.sha }} -n nostalgiaguesser
           kubectl rollout status deployment/api -n nostalgiaguesser --timeout=120s
